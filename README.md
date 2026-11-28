@@ -14,6 +14,7 @@
 | 매쓰클랜 2기 특별판 표지 제작 | https://tjehdqja-blip.github.io/blackedu-reports/recruit/mathclan2/ |
 | 매쓰클랜 3기 모집 | https://tjehdqja-blip.github.io/blackedu-reports/recruit/mathclan3/ |
 | 티칭 수업 구조 조사(강사용 설문, 목록 비노출) | https://tjehdqja-blip.github.io/blackedu-reports/teaching-survey-2026-11/ |
+| 블랙 AI 워드첼린지(단어 유사도 게임, 원본은 brain/games/black-ai-word-challenge) | https://tjehdqja-blip.github.io/blackedu-reports/games/word-challenge/ |
 
 ## 구조
 

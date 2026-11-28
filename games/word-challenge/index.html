@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="숨긴 단어를 유사도 %만 보고 스무 번 안에 찾아내세요. 데블스 플랜 3 '히든 워드' 기준, 3단어 첼린지 모드.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="블랙 AI 워드첼린지">
+<meta property="og:description" content="숨긴 단어를 유사도 %만 보고 스무 번 안에 찾아내세요. 데블스 플랜 3 '히든 워드' 기준, 3단어 첼린지 모드.">
+<meta property="og:url" content="https://tjehdqja-blip.github.io/blackedu-reports/games/word-challenge/">
+<meta property="og:image" content="https://tjehdqja-blip.github.io/blackedu-reports/assets/logo.png">
+<meta name="twitter:card" content="summary">
+<style>img{max-width:100%}</style>
+<title>블랙 AI 워드첼린지</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;800&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* 레이아웃: 네이비 표지 → 탭 → 900px 단일 열 도구 화면(카드·표). 샌드위치 구조는 표지와 결과 상자(네이비)로. */
+/* ── 더블랙에듀 디자인 토큰 v1 (2026-11-06) ── */
+:root {
+  /* 브랜드 */
+  --navy:      #1b2a52;   /* 표지·섹션 배경·제목 강조·표 머리글 */
+  --gold:      #c8961e;   /* 강조 1종: 번호·eyebrow·인용 좌측선·핵심 수치 */
+  --gold-soft: #f6ecd2;   /* 골드 배경 틴트: 인용 상자·단계 번호 원 */
+  --sand:      #efe7d8;   /* 베이지 패널 */
+  --on-navy:   #f3e6b8;   /* 네이비 위 본문 글자(연한 금색 종이) */
+  --on-navy-2: #c9d0e6;   /* 네이비 위 보조 글자(메타·라벨) */
+  --white:     #ffffff;   /* 네이비 위 제목·카드 면(다크 모드에서도 고정) */
+
+  /* 중립 5단계 */
+  --ink:       #18213a;   /* 900 본문 글자 */
+  --ink-2:     #4a5567;   /* 600 보조 글자·표 머리글·캡션·각주 */
+  --line:      #dfe3ec;   /* 200 구분선·테두리 */
+  --bg-2:      #eceef4;   /* 100 두 번째 배경(표 머리글 행·요약 띠) */
+  --bg:        #f6f7fa;   /* 50  페이지 배경 */
+  --surface:   #ffffff;   /* 카드·표 면 */
+
+  /* 상태 */
+  --ok:        #2f7a55;   /* 성공·채용·완료 */
+  --warn:      #b3412e;   /* 경고·미달·마감 초과 */
+
+  /* 글꼴 */
+  --font-body:    "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-display: "Noto Serif KR", "Nanum Myeongjo", serif;
+
+  /* 파생 토큰(새 색 없음): 제목·탭·막대 색을 테마별로 바꾸기 위한 별칭 */
+  --head: var(--navy);
+  --bar: var(--navy);
+  --tint-navy: rgba(27,42,82,.16);
+}
+/* 다크 모드(화면용 HTML만; PPT·PDF·인포그래픽은 라이트 고정) */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --navy: #1f2f5c; --gold: #e2b448; --gold-soft: #2e2814;
+  --ink: #e7eaf3; --ink-2: #b9c1cf; --line: #2a3350; --bg-2: #101d33; --bg: #0f1424; --surface: #161d33;
+  --ok: #6cc49a; --warn: #e07a66; color-scheme: dark;
+  --head: var(--ink); --bar: var(--on-navy-2); --tint-navy: rgba(201,208,230,.16); } }
+:root[data-theme="dark"] {
+  --navy: #1f2f5c; --gold: #e2b448; --gold-soft: #2e2814;
+  --ink: #e7eaf3; --ink-2: #b9c1cf; --line: #2a3350; --bg-2: #101d33; --bg: #0f1424; --surface: #161d33;
+  --ok: #6cc49a; --warn: #e07a66; color-scheme: dark;
+  --head: var(--ink); --bar: var(--on-navy-2); --tint-navy: rgba(201,208,230,.16); }
+
+*{box-sizing:border-box}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.6;word-break:keep-all;font-variant-numeric:tabular-nums}
+.wrap{max-width:900px;margin:0 auto;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
+
+/* 표지 */
+.hero{background:var(--navy);color:var(--on-navy);margin-top:calc(-1 * env(safe-area-inset-top, 0px));padding-top:calc(env(safe-area-inset-top, 0px) + 40px);padding-bottom:36px}
+.eyebrow{margin:0 0 10px;font-size:13px;font-weight:500;letter-spacing:.12em;color:var(--gold)}
+.hero h1{margin:0;font-family:var(--font-display);font-weight:800;font-size:clamp(30px,6vw,52px);line-height:1.15;color:var(--white);text-wrap:balance}
+.thesis{margin:18px 0 0;padding:12px 0;border-top:1px solid rgba(243,230,184,.35);border-bottom:1px solid rgba(243,230,184,.35);font-family:var(--font-display);font-weight:600;font-size:clamp(17px,2.6vw,22px);line-height:1.5;color:var(--on-navy);max-width:60ch}
+.meta{margin:12px 0 0;font-size:14px;color:var(--on-navy-2)}
+
+/* 탭 */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-top:8px;overflow-x:auto}
+.tab{appearance:none;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:12px 14px;font:inherit;font-size:15px;font-weight:600;color:var(--ink-2);cursor:pointer;white-space:nowrap}
+.tab.on{color:var(--head);border-bottom-color:var(--head)}
+.tab:focus-visible,.btn:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+main{padding-block:20px 48px;display:grid;gap:14px;min-width:0}
+section[hidden]{display:none}
+.stack{display:grid;gap:14px}
+
+/* 카드·버튼·배지 */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px;min-width:0}
+.card h2{margin:0 0 6px;font-family:var(--font-display);font-weight:800;font-size:20px;color:var(--head);line-height:1.3}
+.card h3{margin:0 0 6px;font-family:var(--font-display);font-weight:600;font-size:17px;color:var(--head)}
+.card p{margin:0}
+.lead{color:var(--ink-2);font-size:15px;max-width:65ch}
+.btn{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:10px 14px;border-radius:6px;font:inherit;font-size:15px;font-weight:600;cursor:pointer;line-height:1.3}
+.btn.primary{background:var(--navy);color:var(--white);border-color:var(--navy)}
+.btn.warn{color:var(--warn);border-color:var(--warn)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;line-height:1.5;white-space:nowrap;border:1px solid transparent}
+.pill.exact{background:var(--navy);color:var(--white)}
+.pill.b95{background:var(--gold-soft);color:var(--head);border-color:var(--gold)}
+.pill.b80{background:var(--tint-navy);color:var(--head)}
+.pill.b60{background:var(--bg-2);color:var(--ink)}
+.pill.b40{background:var(--surface);color:var(--ink-2);border-color:var(--line)}
+.pill.b20{background:var(--surface);color:var(--ink-2);border-color:var(--line)}
+.pill.b0{background:var(--surface);color:var(--ink-2);border-color:var(--line)}
+.pill.ok{background:var(--gold-soft);color:var(--head);border-color:var(--gold)}
+.pill.no{color:var(--warn);border-color:var(--warn)}
+.src{font-size:12px;color:var(--ink-2);white-space:nowrap}
+
+/* 홈: 모드 카드 */
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.mode .k{font-size:13px;color:var(--ink-2);letter-spacing:.06em;margin-bottom:4px}
+.mode .best{font-size:13px;color:var(--ink-2);margin-top:8px}
+.ai-status{font-size:13px;color:var(--ink-2);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dot{display:inline-block;width:8px;height:8px;border-radius:999px;background:var(--line)}
+.dot.ready{background:var(--ok)}
+.dot.off{background:var(--ink-2)}
+
+/* 게임 상태 띠 */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px 14px;min-width:0}
+.stat .k{font-size:13px;color:var(--ink-2);letter-spacing:.06em}
+.stat .v{font-family:var(--font-display);font-weight:800;font-size:clamp(22px,4vw,30px);line-height:1.2;color:var(--head);font-variant-numeric:tabular-nums}
+.stat .v small{font-family:var(--font-body);font-weight:600;font-size:13px;color:var(--ink-2);margin-left:4px}
+
+/* 입력 */
+.guess-form{display:flex;gap:8px;align-items:stretch}
+.guess-form input{flex:1;min-width:0;padding:12px 14px;font:inherit;font-size:18px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
+.guess-form input::placeholder{color:var(--ink-2);opacity:.8}
+.msg{min-height:1.4em;font-size:14px;color:var(--ink-2);margin:0}
+.msg.err{color:var(--warn)}
+
+/* 최근 판정 */
+.latest{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
+.latest .pct{font-family:var(--font-display);font-weight:800;font-size:clamp(34px,8vw,56px);line-height:1;color:var(--head);font-variant-numeric:tabular-nums;min-width:4ch}
+.latest .pct.hot{color:var(--gold)}
+.latest .word{font-size:22px;font-weight:700;margin:0}
+.latest .sub{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.latest.empty{color:var(--ink-2);display:block}
+
+/* 유사도 막대 */
+.bar{position:relative;height:8px;background:var(--bg-2);border-radius:999px;overflow:hidden;min-width:60px}
+.bar i{display:block;height:100%;background:var(--bar);border-radius:999px}
+.bar.b95 i,.bar.exact i{background:var(--gold)}
+.bar.b60 i{opacity:.75}
+.bar.b40 i{opacity:.5}
+.bar.b20 i{opacity:.32}
+.bar.b0 i{opacity:.2}
+@media (prefers-reduced-motion:no-preference){.bar i{transition:width .35s ease}}
+
+/* 인용/강조 상자 */
+.quote{background:var(--gold-soft);border-left:4px solid var(--gold);padding:12px 16px;font-family:var(--font-display);font-weight:600;font-size:17px;line-height:1.5;color:var(--ink);max-width:60ch}
+.quote small{display:block;font-family:var(--font-body);font-weight:400;font-size:13px;color:var(--ink-2);margin-top:4px}
+
+/* 네이비 결과 상자 */
+.calc{background:var(--navy);color:var(--on-navy);border-radius:6px;padding:20px 22px;display:grid;gap:12px}
+.calc h2{margin:0;font-family:var(--font-display);font-weight:800;font-size:22px;color:var(--white)}
+.calc .big{font-family:var(--font-display);font-weight:800;font-size:clamp(28px,6vw,44px);line-height:1.1;color:var(--white);font-variant-numeric:tabular-nums}
+.calc .big small{font-family:var(--font-body);font-weight:500;font-size:14px;color:var(--on-navy-2);margin-left:6px}
+.calc p{margin:0}
+.calc .k{font-size:13px;color:var(--on-navy-2);letter-spacing:.06em}
+.calc .btn{background:var(--white);color:var(--navy);border-color:var(--white)}
+.calc .btn.ghost{background:transparent;color:var(--on-navy);border-color:rgba(243,230,184,.4)}
+.calc input{padding:10px 12px;font:inherit;font-size:16px;border:1px solid rgba(243,230,184,.4);border-radius:6px;background:transparent;color:var(--white);min-width:0;flex:1}
+.calc input::placeholder{color:var(--on-navy-2)}
+.calc .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.calc .hr{border-top:1px dashed rgba(243,230,184,.35);margin:2px 0}
+
+/* 표 */
+.tw{border:1px solid var(--line);border-radius:6px;overflow-x:auto;background:var(--surface)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{background:var(--bg);color:var(--ink-2);font-size:13px;font-weight:600;letter-spacing:.04em;text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td:first-child{font-weight:600;white-space:nowrap}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.barcell{min-width:160px}
+.barcell .bw{display:flex;align-items:center;gap:10px}
+.barcell .bw b{min-width:5ch;text-align:right;font-variant-numeric:tabular-nums}
+.empty-row td{color:var(--ink-2);text-align:center;padding:18px}
+
+/* 기준·규칙 */
+.sec h2{margin:0 0 10px;font-family:var(--font-display);font-weight:800;font-size:clamp(20px,3vw,24px);color:var(--head);display:flex;gap:10px;align-items:baseline}
+.sec h2 .no{font-family:var(--font-body);font-weight:600;font-size:14px;color:var(--gold);letter-spacing:.06em}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.steps li{display:grid;grid-template-columns:26px 1fr;gap:12px;align-items:start}
+.steps li .n{width:26px;height:26px;border-radius:999px;background:var(--gold-soft);color:var(--gold);font-size:13px;font-weight:700;display:grid;place-items:center}
+.pts{margin:0;padding-left:20px;display:grid;gap:6px}
+.pts li::marker{color:var(--gold)}
+.note{font-size:13px;color:var(--ink-2);border-top:1px solid var(--line);padding-block:16px 24px}
+.note p{margin:0 0 4px}
+.hidden-word{background:var(--bg-2);border-radius:4px;padding:0 6px;font-weight:700}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">THE BLACK EDU · AI WORD CHALLENGE</p>
+    <h1>블랙 AI 워드첼린지</h1>
+    <p class="thesis">단어 하나를 숨겼습니다. 유사도 %를 단서로, 스무 번 안에 찾아내세요.</p>
+    <p class="meta">데블스 플랜 3 '히든 워드' 유사도 기준 · 한글 명사만 · 단어당 20회</p>
+  </div>
+</header>
+
+<nav class="tabs wrap" aria-label="화면 선택">
+  <button class="tab on" type="button" data-view="play" id="tab-play">플레이</button>
+  <button class="tab" type="button" data-view="records" id="tab-records">기록</button>
+  <button class="tab" type="button" data-view="rules" id="tab-rules">기준 · 규칙</button>
+</nav>
+
+<main class="wrap">
+  <!-- 플레이 -->
+  <section id="view-play" class="stack">
+    <div id="home" class="stack">
+      <div class="modes" id="modes"></div>
+      <div class="card">
+        <h3>연습 문제 · 방송 그대로</h3>
+        <p class="lead">데블스 플랜 3 연습 게임의 히든 워드 <span class="hidden-word" id="practice-word"></span>로 유사도 감각을 익혀 보세요. 정답을 알고 시작하는 체험 모드라 기록에는 남지 않습니다.</p>
+        <div class="btn-row" style="margin-top:10px">
+          <button class="btn" type="button" id="btn-practice">연습 시작</button>
+        </div>
+      </div>
+      <p class="ai-status" id="ai-status"><span class="dot"></span><span>실시간 AI 판정 확인 중…</span></p>
+    </div>
+
+    <div id="game" class="stack" hidden>
+      <div class="stats" id="stats"></div>
+
+      <form class="guess-form" id="guess-form" autocomplete="off">
+        <label for="guess" class="sr-only" hidden>추측 단어</label>
+        <input id="guess" name="guess" type="text" lang="ko" inputmode="text" maxlength="12" placeholder="한글 명사 입력 (예: 사람)" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button class="btn primary" type="submit" id="btn-judge">판정</button>
+      </form>
+      <p class="msg" id="msg" aria-live="polite"></p>
+
+      <div class="card latest empty" id="latest">아직 판정한 단어가 없습니다. 넓은 범주의 단어로 시작해 보세요.</div>
+
+      <div class="quote" id="alert95" hidden>95% 돌파. 방송 규칙이라면 여기서 힌트 제시가 끝납니다. 정답이 코앞입니다.<small>95% 이상은 유의어나 바로 위·아래 개념입니다. 한 단계만 더 좁혀 보세요.</small></div>
+      <div class="quote" id="hintbox" hidden></div>
+
+      <div class="btn-row" id="actions">
+        <button class="btn" type="button" id="btn-hint">AI 힌트</button>
+        <span class="src" id="hint-note"></span>
+        <span style="flex:1"></span>
+        <button class="btn warn" type="button" id="btn-giveup">포기</button>
+        <button class="btn" type="button" id="btn-quit">그만두기</button>
+      </div>
+      <div class="btn-row" id="confirm-row" hidden></div>
+
+      <div class="tw">
+        <table id="hist">
+          <thead><tr><th>순서</th><th>단어</th><th>유사도</th><th>판정</th><th>근거</th></tr></thead>
+          <tbody id="hist-body"></tbody>
+        </table>
+      </div>
+
+      <div class="calc" id="endpanel" hidden></div>
+    </div>
+
+    <div id="result" class="stack" hidden></div>
+  </section>
+
+  <!-- 기록 -->
+  <section id="view-records" class="stack" hidden></section>
+
+  <!-- 기준·규칙 -->
+  <section id="view-rules" class="stack" hidden></section>
+</main>
+
+<footer class="wrap note">
+  <p>유사도는 더블랙에듀 AI 분석 기준으로 산출한 참고 수치입니다. 규칙은 넷플릭스 '데블스 플랜: 데드 어게인'의 히든 워드를 참고해 1인 추리형으로 바꾼 비공식 팬 구현이며, 방송과 무관합니다.</p>
+  <p>더블랙에듀 · 2026-11</p>
+</footer>
+
+<script id="puzzle-data" type="text/plain">eyJ2ZXJzaW9uIjoiMjAyNi0xMS0yOCIsImNyaXRlcmlhIjp7Im5hbWUiOiLruJTrnpkgQUkg7Jyg7IKs64+EICjrjbDruJTsiqQg7ZSM656cIDMgJ+2eiOuToCDsm4zrk5wnIOq4sOykgCDrs7TsoJUpIiwiZmFjdG9ycyI6WyLsnZjrr7jsoIEg6rGw66asOiDrnLvsnbQg7Ja866eI64KYIOqwmeydgOqwgCAo7Jyg7J2Y7Ja0wrfrsJTroZwg7JyE7JWE656YIOqwnOuFkOydtCDqsIDsnqUg64aS64ukKSIsIuq0gOqzhOyggSDqtazsobA6IOyDgeychOyWtMK37ZWY7JyE7Ja0wrfrtoDrtoTCt+yerOujjMK37Ked7LKY65+8IOq1rOyhsOyggeycvOuhnCDrrLbsnbTripTqsIAiLCLrrLjrp6XsoIEg6rO17IOdOiDqsJnsnYAg66y47J6lwrfsnqXrqbTsl5DshJwg7ZWo6ruYIOyTsOydtOuKlOqwgCAo7J206rKD66eMIOuGkuycvOuptCDsoJDsiJjqsIAg64Ku64ukKSJdLCJiYW5kcyI6W3sibWluIjoxMDAsImxhYmVsIjoi7KCV64u1IiwiZGVzYyI6Iu2eiOuToCDsm4zrk5wg6re4IOyekOyytCJ9LHsibWluIjo5NSwibGFiZWwiOiLqsbDsnZgg7KCV64u1IiwiZGVzYyI6IuyCrOyLpOyDgSDqsJnsnYAg66eQLiDsnKDsnZjslrQsIOuwlOuhnCDslYTrnpjCt+ychCDqsJzrhZAgKOuwqeyGoeyXkOyEoCDsl6zquLDshJwg7Z6M7Yq4IOyiheujjCkifSx7Im1pbiI6ODAsImxhYmVsIjoi66ek7JqwIOqwgOq5jOybgCIsImRlc2MiOiLqsJnsnYAg67KU7KO87J2YIOynnSwg67aA67aEwrfsnqzro4wsIOuKmCDrtpnslrQg64uk64uI64qUIOyCrOusvCJ9LHsibWluIjo2MCwibGFiZWwiOiLqsIDquYzsm4AiLCJkZXNjIjoi6rCZ7J2AIOyEuOqzhOyXkCDsgqzripQg7J207JuDIOuLqOyWtCJ9LHsibWluIjo0MCwibGFiZWwiOiLripDsiqjtlZwg6rSA66CoIiwiZGVzYyI6IuyEseyniMK37Jqp64+EwrfstpTsg4HsoIEg7Jew6rKw66Gc66eMIOydtOyWtOynkCJ9LHsibWluIjoyMCwibGFiZWwiOiLrqLwg6rSA66CoIiwiZGVzYyI6IuyasOyXsO2eiCDqsJnsnYAg7J6l66m07JeQIOuGk+ydvCDrv5AifSx7Im1pbiI6MCwibGFiZWwiOiLrrLTqtIAiLCJkZXNjIjoi7Jew6rKwIOqzoOumrOqwgCDqsbDsnZgg7JeG7J2MIn1dLCJjYWxpYnJhdGlvbiI6eyJhbnN3ZXIiOiLrgpjrrLQiLCJub3RlIjoi642w67iU7IqkIO2UjOuenDog642w65OcIOyWtOqyjOyduCA17J287LCoIOyXsOyKtSDqsozsnoQo7Lac7KCcIO2YhOqyveugrCnsl5Ag7Iuk7KCcIO2RnOyLnOuQnCDsiJjsuZgiLCJwYWlycyI6W1si7IK87Yis7JWVIiw0OC41XSxbIuuUseuUse2VqCIsNTQuMF0sWyLrsJTrnowiLDc4LjVdLFsi66y8Iiw3OC41XSxbIuyniOyxhSIsMi41XSxbIuuPhO2GoOumrCIsNzguNV0sWyLrsoTshK8iLDgyLjBdLFsi7IaM64KY66y0Iiw5Ni41XV19fSwicHJhY3RpY2UiOiLrgpjrrLQiLCJzZXRzIjpbeyJpZCI6ImJhc2ljIiwibmFtZSI6IuyeheusuCDshLjtirgiLCJsZXZlbCI6IuyeheusuCIsIndvcmRzIjpbIuyasOyCsCIsIuuPhOyEnOq0gCIsIuyGjOuwqeq0gCJdLCJkZXNjIjoi7IKs66y8wrfsnqXshozCt+yngeyXheyXkOyEnCDtlZjrgpjslKkuIOyymOydjCDrj4TsoITtlZjripQg7IKs656M7JeQ6rKMIOunnuuKlCDrgpzrj4QuIn0seyJpZCI6ImFkdmFuY2VkIiwibmFtZSI6IuuPhOyghCDshLjtirgiLCJsZXZlbCI6IuuPhOyghCIsIndvcmRzIjpbIuuDieyepeqzoCIsIuuTseyCsCIsIuuwlOydtOyYrOumsCJdLCJkZXNjIjoi7J207JuDIOuLqOyWtOqwgCDrp47slYQg6ri47J2EIOyemCDsnqHslYTslbwg7ZWY64qUIOyEuO2KuC4g6riw66GdIOqyveyfgeyaqS4ifV0sIndvcmRzIjp7IuuCmOustCI6eyJjYXQiOiLsnpDsl7AiLCJ0YWJsZSI6eyLshozrgpjrrLQiOjk2LjUsIuuyhOyEryI6ODIsIuuPhO2GoOumrCI6NzguNSwi67CU656MIjo3OC41LCLrrLwiOjc4LjUsIuuUseuUse2VqCI6NTQsIuyCvO2IrOyVlSI6NDguNSwi7KeI7LGFIjoyLjUsIuyImOuqqSI6OTgsIuq1kOuqqSI6OTcsIuywuOuCmOustCI6OTYsIuuKkO2LsOuCmOustCI6OTYuNSwi7J2A7ZaJ64KY66y0Ijo5Niwi64uo7ZKN64KY66y0Ijo5Niwi67Ka64KY66y0Ijo5Niwi7KCE64KY66y0Ijo5Niwi67Ck64KY66y0Ijo5Niwi7IKs6rO864KY66y0Ijo5Niwi65ah6rCI64KY66y0Ijo5Niwi7J6Q7J6R64KY66y0Ijo5Niwi64yA64KY66y0Ijo5Mywi66yY66qpIjo5NSwi6rOg66qpIjo5NSwi6rGw66qpIjo5NSwi7Lmo7Je97IiYIjo5NSwi7Zmc7Je97IiYIjo5NSwi7IOB66Gd7IiYIjo5NCwi6rCA66Gc7IiYIjo5NSwi7Iud66y8Ijo5NCwi66qp7J6sIjo5Mywi7Ya164KY66y0Ijo5NCwi64KY66y07KCT6rCA6529Ijo5Miwi7IiyIjo5Miwi7IKw66a8Ijo5MSwi7IK866a8Ijo5MSwi7Iiy7IaNIjo5MCwi6rCA7KeAIjo5Miwi64KY662H6rCA7KeAIjo5NCwi67+M66asIjo5MSwi7KSE6riwIjo5Miwi7J6OIjo5MSwi64KY662H7J6OIjo5Mywi64KY66y06ruN7KeIIjo5Miwi6ruN7KeIIjo4NSwi64KY7J207YWMIjo5Mywi7J6l7J6RIjo5Miwi67KM66qpIjo5MCwi7Iud66qp7J28Ijo5Miwi64uo7ZKNIjo5MCwi64KZ7Je9Ijo5MCwi7Je066ekIjo4OCwi7J6Q7JewIjo4OCwi7IOI7Iu5Ijo4NSwi6re464qYIjo4NSwi6rSR7ZWp7ISxIjo4NSwi7Je064yA7Jqw66a8Ijo4NSwi67CA66a8Ijo4Niwi7KCV6riAIjo4NSwi642p6rW0Ijo4NCwi7ZKAIjo4Niwi7JSo7JWXIjo4NSwi6r2DIjo4NCwi7IKwIjo4NCwi7Z2ZIjo4NCwi7YaxIjo4NCwi64+E64G8Ijo4Mywi7J2064G8Ijo4Miwi65Gl7KeAIjo4Miwi7KGw6rK9Ijo4Miwi7IivIjo4MCwi6rCA6rWsIjo4MCwi64uk656M7KWQIjo4MCwi7IOIIjo4MCwi7ZaH67mbIjo4MCwi65WFIjo4MCwi7KCV7JuQIjo4MCwi6rO87J28Ijo4MCwi7Iud66y87ZWZIjo4MCwi66ek66+4Ijo3OCwi7KKF7J20Ijo3OCwi7IKw7IaMIjo3OCwi7IKs6rO8Ijo3OCwi67CkIjo3OCwi7KCV7JuQ7IKsIjo3OCwi67mEIjo3Niwi6rCA7J2EIjo3Niwi6rCQIjo3Niwi6rO17JuQIjo3NSwi7IOd7YOcIjo3NSwi7IKw67aIIjo3NCwi67KM66CIIjo3Miwi7ZmU67aEIjo3Miwi7Jew7ZWEIjo3Miwi7ZmY6rK9Ijo3Miwi67SEIjo3MCwi7LGF7IOBIjo3MCwi7J2Y7J6QIjo3MCwi7ZWc7JilIjo3MCwi7J207IKw7ZmU7YOE7IaMIjo3MCwi6r2D6rCA66OoIjo3MCwi7IOd66qFIjo2OCwi7KeRIjo2NSwi7ISx7J6lIjo2NSwi7KeA6rWsIjo2Miwi64aN67aAIjo2Miwi67aIIjo2MCwi7Im87YSwIjo2MCwi67KMIjo2MCwi67SE67mEIjo2MCwi7IS47JuUIjo1NSwi64+Z66y8Ijo1NSwi6rO16riwIjo1NSwi6re464SkIjo1NSwi64KY66y8Ijo1NSwi67CwIjo1Miwi7IKs64uk66asIjo1MCwi6r+AIjo1MCwi7Jew66q7Ijo1MCwi7Iuc6rOoIjo1MCwi7ZW0Ijo1MCwi67CU7J207Jis66awIjo0OCwi6rCVIjo0OCwi7LGFIjo0NSwi7ZWY64qYIjo0NSwi6rWs66aEIjo0MCwi67mbIjo0MCwi7ZS87JWE64W4Ijo0MCwi6ri4IjozOCwi7IKs656MIjozNSwi66y4IjozNSwi64+E6rWsIjozNSwi67CU64ukIjozMCwi7J2M7IudIjozMCwi6re466a8IjozMCwi6rO87ZWZIjozMCwi7LC966y4IjozMCwi6rCcIjoyOCwi7ZWZ6rWQIjoyOCwi64usIjoyNSwi6rOg7JaR7J20IjoyNSwi67ClIjoyNSwi64+E7IucIjoyNSwi7IOJIjoyNSwi66q4IjoyNSwi7Y+J7ZmUIjoyNSwi67OEIjoyMiwi7IaM66asIjoyMiwi67m1IjoyMCwi7Iuc7J6lIjoyMCwi7Iuc6rCEIjoyMCwi6rCA7KGxIjoyMCwi7ZaJ67O1IjoyMCwi7IaQIjoyMCwi7JiI7IigIjoyMCwi7KO97J2MIjoyMCwi7J6Q7KCE6rGwIjoxOCwi7Jq064+ZIjoxOCwi6rOg6riwIjoxNSwi7J6Q64+Z7LCoIjoxNSwi7J2M7JWFIjoxNSwi7IKs656RIjoxNSwi7Jet7IKsIjoxNSwi7KKF6rWQIjoxNSwi66eI7J2MIjoxNSwi67OR7JuQIjoxMiwi6riw7LCoIjoxMiwi7Lmc6rWsIjoxMiwi6r+IIjoxMiwi7Ji3IjoxMiwi7ZqM7IKsIjoxMCwi7JeE66eIIjoxMCwi64+IIjoxMCwi7Iug67CcIjoxMCwi6rCA67CpIjoxMCwi6riw6rOEIjoxMCwi67mE7ZaJ6riwIjo4LCLsu7Ttk6jthLAiOjgsIuyYge2ZlCI6OCwi6rO167aAIjo4LCLshKDsg53ri5giOjgsIuyKrO2UlCI6OCwi7ZWZ7IOdIjo2LCLsoITsn4EiOjYsIuyghO2ZlCI6NSwi6rKM7J6EIjo1LCLsiJjtlZkiOjUsIuygley5mCI6M319LCLsmrDsgrAiOnsiY2F0Ijoi7IKs66y8IiwidGFibGUiOnsi7J6l7Jqw7IKwIjo5OCwi7KCR7J207Jqw7IKwIjo5OCwi7KCR7J207Iud7Jqw7IKwIjo5OCwi7J6Q64+Z7Jqw7IKwIjo5OCwi7IK864uo7Jqw7IKwIjo5OCwi7JaR7Jqw7IKwIjo5Nywi7Jqw7IKw64yAIjo5NSwi7Jqw7IKw7IK0Ijo5NSwi7Jqw7IKw6r2C7J20Ijo5NCwi7Jqw67mEIjo5Miwi7Jqw7J2YIjo5Miwi7Jqw7IKw7J6l7IiYIjo5Miwi67mE7Ji3Ijo5MCwi7JaR7IKwIjo5MCwi67mEIjo5MCwi7Jqw7IKw7KeRIjo5MCwi67mE66eJ7J20Ijo4OCwi7YyM65287IaUIjo4Niwi67mX66y8Ijo4Niwi67mX67Cp7Jq4Ijo4Niwi7J6l66eIIjo4Niwi7IaM64KY6riwIjo4Niwi7Y+t7JqwIjo4NCwi6rCA656R67mEIjo4NCwi7J6l7ZmUIjo4Miwi66CI7J2467aA7LigIjo4Miwi7J207Iqs67mEIjo4MCwi67Cp7IiYIjo4MCwi64Kg7JSoIjo3OCwi67mX7IaM66asIjo3OCwi7LCo7JaRIjo3Niwi7J286riw7JiI67O0Ijo3Niwi7IaQ7J6h7J20Ijo3Niwi7YOc7ZKNIjo3Miwi6re464qYIjo3Miwi64iIIjo3MCwi6rWs66aEIjo3MCwi7KeA7Yyh7J20Ijo3MCwi642u6rCcIjo3MCwi67CU656MIjo2OCwi7LKcIjo2OCwi7LKc66eJIjo2OCwi7ZaH67mbIjo2Niwi7Jes66aEIjo2Niwi66y8Ijo2NSwi64KY7J2866GgIjo2Miwi7J6Q7Jm47ISgIjo2Miwi7KeA67aVIjo2Miwi6riw7IOBIjo2MCwi7Iq16riwIjo2MCwi67mE64uQIjo2MCwi7IK0Ijo2MCwi7ZmN7IiYIjo2MCwi64KZ7ZWY7IKwIjo2MCwi6rCA66a8Ijo2MCwi7YWQ7Yq4Ijo1OCwi7LKY66eIIjo2MCwi67KI6rCcIjo1NSwi66qo7J6QIjo1NSwi7ZWY64qYIjo1NSwi66eJ64yAIjo1NSwi67yI64yAIjo1NSwi67O07Zi4Ijo1NSwi66y07KeA6rCcIjo1NSwi67aE7Iuk66y8Ijo1NSwi7LKc65GlIjo1Miwi642U7JyEIjo1MCwi67SEIjo1MCwi7Y647J2Y7KCQIjo1MCwi7JWI6rCcIjo1MCwi64+E6rWsIjo1MCwi6rCA7J2EIjo0OCwi7Jm47YisIjo0OCwi7L2U7Yq4Ijo0OCwi67KE7Iqk7KCV66WY7J6lIjo0OCwi6rKo7Jq4Ijo0NSwi7KCV66WY7J6lIjo0NSwi7ZW0Ijo0NSwi7ISg6riA65287IqkIjo0NSwi6rCA67CpIjo0Miwi6rGw66asIjo0Miwi6ri4Ijo0MCwi7Ji3Ijo0MCwi7Iug67CcIjo0MCwi7Iug67Cc7J6lIjo0MCwi6rCQ6riwIjo0MCwi7I2s7YGs66a8Ijo0MCwi7J6l6rCRIjozOCwi7KeRIjozNSwi7YOd7IucIjozNSwi7IaQIjozNSwi66i466asIjozNSwi6rCA662EIjozNSwi7ISc66asIjozNSwi67mo656YIjozNSwi66i47ZSM65+sIjozNSwi7JWI7KCEIjozNSwi642w7J207Yq4IjozMiwi7ZWZ6rWQIjozMCwi7IKs656MIjozMCwi67CU64ukIjozMCwi6rCVIjozMCwi67mbIjozMCwi7KeA7ZWY7LKgIjozMCwi7LC966y4IjozMCwi7Jew7J24IjozMCwi66y864aA7J20IjozMCwi7ZS867aAIjozMCwi6rG07KGwIjozMCwi7Y6466asIjozMCwi64+E7IucIjoyOCwi64KY66y0IjoyOCwi7JWE7J20IjoyNSwi7JeE66eIIjoyNSwi7J6Q64+Z7LCoIjoyNSwi7Iuc7J6lIjoyNSwi6rO16riwIjoyNSwi7IaM66asIjoyNSwi7JWI6rK9IjoyNSwi7Ja87J2MIjoyNSwi7IiY7JiBIjoyNSwi7IOJIjoyMiwi7J2067OEIjoyMiwi7Iuc6rOoIjoyMCwi7Lmc6rWsIjoyMCwi7ZWZ7IOdIjoyMCwi7Iqs7ZSUIjoyMCwi6r2DIjoyMCwi64usIjoyMCwi67CcIjoyMCwi66y4IjoyMCwi64W4656YIjoyMCwi67CU64ulIjoyMCwi7IS47YOBIjoyMCwi7ZqM7IKsIjoxOCwi6rCA7KGxIjoxOCwi7ZKAIjoxOCwi7IKs656RIjoxNSwi67OEIjoxNSwi7IOIIjoxNSwi7Z2ZIjoxNSwi7JiB7ZmUIjoxNSwi66q4IjoxNSwi7IKs7KeEIjoxNSwi6rG06rCVIjoxNSwi67ORIjoxNSwi7JOw66CI6riwIjoxNSwi7J6s7Zmc7JqpIjoxNSwi7ISg66y8IjoxNSwi7Ie87ZWRIjoxNSwi7Iuc6rOEIjoxNSwi7ISg7IOd64uYIjoxMiwi7ZaJ67O1IjoxMiwi6rOg7JaR7J20IjoxMiwi7J2M7JWFIjoxMiwi6re466a8IjoxMiwi7Luk7ZS8IjoxMiwi67OR7JuQIjoxMCwi7Iuc6rCEIjoxMCwi64+IIjoxMCwi64+Z66y8IjoxMCwi6rCcIjoxMCwi7LGFIjoxMCwi7Jq064+ZIjoxMCwi67mE7ZaJ6riwIjoxMCwi6rGw7Jq4IjoxMCwi66eI7J2MIjoxMCwi7J2Y7J6QIjoxMCwi7JW9IjoxMCwi6r+IIjo4LCLsnYzsi50iOjgsIuqzvOydvCI6OCwi7KCE7ZmUIjo4LCLquLDqs4QiOjgsIuqzvO2VmSI6OCwi7Y+J7ZmUIjo4LCLsmIjsiKAiOjgsIuyDneuqhSI6OCwi7LGF7IOBIjo4LCLrsKUiOjYsIuyXreyCrCI6Niwi67m1Ijo1LCLrtogiOjUsIuqyjOyehCI6NSwi6rO167aAIjo1LCLsoITsn4EiOjUsIuyiheq1kCI6NSwi7Jqw7JygIjo1LCLso73snYwiOjUsIu2ZlOyepeyLpCI6NSwi6rOg6riwIjo0LCLsu7Ttk6jthLAiOjQsIuyImO2VmSI6Mywi7KCV7LmYIjozLCLsp4jssYUiOjJ9fSwi64+E7ISc6rSAIjp7ImNhdCI6IuyepeyGjCIsInRhYmxlIjp7IuuPhOyEnOyLpCI6OTcsIuuPhOyEnCI6OTYsIuyXtOuejOyLpCI6OTUsIuq1reumveykkeyVmeuPhOyEnOq0gCI6OTUsIuyWtOumsOydtOuPhOyEnOq0gCI6OTUsIuuPhOyEnOq0gOyepSI6OTUsIuyxhSI6OTQsIuyCrOyEnCI6OTQsIuyEnOqwgCI6OTQsIuyekOujjOyLpCI6OTMsIuyEnOyggSI6OTMsIuuPheyEnCI6OTIsIuyEnOyauOuPhOyEnOq0gCI6OTIsIuq1re2ajOuPhOyEnOq0gCI6OTIsIuuMgOy2nCI6OTAsIuuwmOuCqSI6OTAsIuuPheyEnOyLpCI6OTAsIuyxheyepSI6OTAsIuyCrOyEnOq1kOyCrCI6OTAsIuyEnOygkCI6ODgsIuyEnOyerCI6ODgsIuyxheq9guydtCI6ODgsIuyxheuwqSI6ODYsIuyVhOy5tOydtOu4jCI6ODUsIuuPhOyEnOu2gCI6ODUsIuyghOyekOyxhSI6ODIsIuyekOujjCI6ODAsIuuwseqzvOyCrOyghCI6ODAsIuyCrOyghCI6ODAsIuqzteu2gCI6ODAsIuuwleusvOq0gCI6ODAsIuu2gey5tO2OmCI6ODAsIuu2gSI6ODAsIuyXsOyytCI6ODAsIuyngOyLnSI6NzgsIu2VmeyKtSI6NzgsIuuPheyekCI6NzgsIu2ajOybkOymnSI6NzgsIuyGjOyEpCI6NzYsIuuvuOyIoOq0gCI6NzIsIu2Vmeq1kCI6NzIsIuuMgO2VmSI6NzIsIuuMgO2Vmeq1kCI6NzIsIuygleuztCI6NzIsIuyeoeyngCI6NzIsIuuFvOusuCI6NzIsIuyxheyDgSI6NzIsIuy2nO2MkCI6NzIsIuusuO2VmSI6NzIsIuq4gCI6NzAsIu2VmeyDnSI6NzAsIuyXsOq1rCI6NzAsIuy2nO2MkOyCrCI6NzAsIuyggOyekCI6NzAsIuyLnOynkSI6NzAsIuyLoOusuCI6NjgsIuyXsOq1rOyGjCI6NjgsIuyekeqwgCI6NjgsIuuqqeuhnSI6NjUsIuusuOyEnCI6NjUsIuyKpO2EsOuUlOy5tO2OmCI6NjUsIuq1kOyLpCI6NjIsIuqwleydmOyLpCI6NjAsIuyLnO2XmCI6NjAsIu2VmeyekCI6NjAsIuu2hOulmCI6NjAsIuyDieyduCI6NjAsIuq4sOuhnSI6NjAsIuyduOyHhCI6NjAsIuusuO2ZlOyEvO2EsCI6NjAsIuqzteqzteq4sOq0gCI6NjAsIuyhsOyaqe2VqCI6NjAsIu2ZnOyekCI6NjAsIuyImeygnCI6NTgsIuq1kOyImCI6NTgsIuydmOyekCI6NTgsIuy5qOustSI6NTUsIuynkeykkSI6NTUsIuy7tO2TqO2EsCI6NTUsIuuzteyCrOq4sCI6NTUsIuuyjOq4iCI6NTUsIuq4sO2VnCI6NTUsIuyijOyEnSI6NTUsIuq1kOyWkSI6NTUsIuq4gOyekCI6NTUsIuqxtOusvCI6NTAsIuyEoOyDneuLmCI6NTAsIuygleyggSI6NTAsIuyngOyEsSI6NTAsIuyduO2EsOuEtyI6NTAsIuusuO2ZlCI6NTAsIuyepeyGjCI6NTAsIuyiheydtCI6NTAsIuyYiOyVvSI6NTAsIuyghOyLnCI6NTAsIuyImOyXhSI6NTAsIuyXreyCrCI6NDUsIuyyoO2VmSI6NDAsIuyWuOyWtCI6NDUsIuqzteqwhCI6NDUsIu2UhOumsO2EsCI6NDUsIu2VhOq4sCI6NDUsIuqwleyXsCI6NDUsIuyEuOuvuOuCmCI6NDUsIuuFuO2KuCI6NDAsIuuFuO2KuOu2gSI6NDAsIuyngOq1rOuzuCI6NDAsIu2VnOq4gCI6NDAsIuqzteyxhSI6MzgsIuqzvO2VmSI6MzUsIuyLnOyyrSI6MzUsIuy5tO2OmCI6MzUsIuyWtOumsOydtCI6MzUsIuyXsO2VhCI6MzUsIu2GoOuhoCI6MzUsIuyngOuPhCI6MzUsIuuwqSI6MzAsIuuniOydhCI6MzAsIuyYge2ZlOq0gCI6MzAsIuyViOqyvSI6MzAsIuuwqe2VmSI6MzAsIuyhuOydjCI6MzAsIuuPhOyLnCI6MjgsIuyImO2VmSI6MjUsIuyytOycoeq0gCI6MjUsIuyCrOuejCI6MjUsIuqwgOuwqSI6MjUsIu2ctOyLnSI6MjUsIuynkSI6MjUsIu2PrOyKpO2EsCI6MjUsIuyYgeyWtCI6MjUsIuyVhOydtCI6MjIsIuq1kO2ajCI6MjAsIuq4ieyLneyLpCI6MjAsIuq3uOumvCI6MjAsIuyYiOyIoCI6MjAsIuyLnOqwhCI6MjAsIuuCruyeoCI6MjAsIuy5nOq1rCI6MTgsIu2ajOyCrCI6MTUsIuyYge2ZlCI6MTUsIuyatOuPmeyepSI6MTUsIuyGjOumrCI6MTUsIuq/iCI6MTUsIuy7pO2UvCI6MTUsIuuCmOustCI6MTUsIuqzhOuLqCI6MTUsIuydjOyVhSI6MTIsIuqwgOyhsSI6MTIsIuyXhOuniCI6MTIsIu2WieuztSI6MTIsIuyiheq1kCI6MTIsIuuzkeybkCI6MTAsIuyLnOyepSI6MTAsIuyLneuLuSI6MTAsIuu5myI6MTAsIuuniOydjCI6MTAsIu2Pie2ZlCI6MTAsIuyXrO2WiSI6MTAsIuuwpCI6MTAsIuywveusuCI6MTAsIuusuCI6MTAsIuuPhOq1rCI6MTAsIuyatOuPmSI6OCwi7IKs656RIjo4LCLrj4giOjgsIuyghO2ZlCI6OCwi7IaQIjo4LCLslYTsuagiOjgsIuydjOyLnSI6Niwi6riw6rOEIjo2LCLsgrAiOjYsIuygley5mCI6Niwi67ClIjo1LCLqsozsnoQiOjUsIuq9gyI6NSwi7ZWY64qYIjo1LCLruYQiOjUsIuqzoOyWkeydtCI6NSwi7J6Q64+Z7LCoIjo1LCLquLDssKgiOjUsIuyDiSI6NSwi6rO16riwIjo1LCLrqrgiOjUsIuyXtOyHoCI6NSwi6rO87J28Ijo0LCLsmLciOjQsIuuwlOuLpCI6NCwi66y8Ijo0LCLrsJTrnowiOjQsIuuPmeusvCI6NCwi7IOIIjo0LCLruYTtlonquLAiOjQsIuyDneuqhSI6NCwi7KCE7J+BIjo0LCLsi6DrsJwiOjMsIuu2iCI6Mywi6rCcIjozLCLso73snYwiOjMsIuyniOyxhSI6M319LCLshozrsKnqtIAiOnsiY2F0Ijoi7KeB7JeFIiwidGFibGUiOnsi7IaM67Cp7IKsIjo5OCwi7IaM67Cp64yA7JuQIjo5OCwi7IaM67Cp6rO166y07JuQIjo5OCwi7IaM67Cp7JuQIjo5Nywi7IaM67Cp64yAIjo5Niwi7IaM67CpIjo5NSwi7IaM67Cp67O1Ijo5NSwi67Cp7ZmU67O1Ijo5NSwi6rWs7KGw64yA7JuQIjo5NSwi7IaM67Cp7IScIjo5NCwi7ZmU7J6sIjo5Mywi7IaM67Cp7LCoIjo5Miwi6rWs7KGw64yAIjo5Miwi6rWs6riJ64yA7JuQIjo5MiwiMTE5Ijo5Miwi7IaM67Cp7Zi47IqkIjo5MCwi7KeE7ZmUIjo5MCwi6rWs7KGwIjo5MCwi67aIIjo4OCwi7IaM7ZmU6riwIjo4OCwi7IaM7ZmU7KCEIjo4OCwi7IKs64uk66as7LCoIjo4OCwi7J2R6riJ6rWs7KGw7IKsIjo4OCwi7ZmU7Je8Ijo4NSwi67aI6ri4Ijo4NSwi7Lac64+ZIjo4NSwi7Zi47IqkIjo4NSwi7IaM67Cp7Zes6riwIjo4NSwi7ZmU7J6s7JiI67CpIjo4NSwi6rWs6riJ7LCoIjo4Miwi6rK97LCw6rSAIjo4Miwi7Jew6riwIjo4MCwi7IKs7J2066CMIjo4MCwi7J6s64KcIjo4MCwi7Zes66mnIjo4MCwi7ZmU7J6s6rK967O06riwIjo4MCwi7JWI7KCEIjo4MCwi6rK97LCwIjo4MCwi67aI7KGw7IusIjo4MCwi7IaM67Cp67KVIjo4MCwi7IKw7IaM7Ya1Ijo3OCwi7J2R6riJIjo3NSwi7J6s7ZW0Ijo3NSwi7IKs64uk66asIjo3NSwi66y8Ijo3NSwi7IKw67aIIjo3NSwi7IKw7IaM66eI7Iqk7YGsIjo3NSwi7Iug6rOgIjo3MCwi6rK967O0Ijo3MCwi7Y+t67CcIjo3MCwi7JWI7KCE66qoIjo3Miwi67mE7IOBIjo3Miwi7IKs6rOgIjo3Miwi7JiB7JuFIjo3Miwi64yA7ZS8Ijo3Miwi7Iqk7ZSE66eB7YG065+sIjo3Miwi7IOd66qFIjo3MCwi7JyE7ZeYIjo3MCwi6rO166y07JuQIjo3MCwi7KeB7JeFIjo3MCwi6rWs7KGw6rKsIjo3MCwi7J2R6riJ7LKY7LmYIjo3MCwi7Ius7Y+Q7IaM7IOd7IigIjo3MCwi7J2466qFIjo3MCwi67Cp7ZmU66y4Ijo2OCwi7Jqp6riwIjo2NSwi6rWw7J24Ijo2NSwi7KCc67O1Ijo2NSwi64+E64G8Ijo2NSwi7ZuI66CoIjo2NSwi67O07Zi4Ijo2NSwi67aI6r2DIjo2NSwi67mE7IOB6rWsIjo2NSwi7KeA7KeEIjo2MCwi6rCA7IqkIjo2MCwi7Z2s7IOdIjo2MCwi7Z2s7IOd7KCV7IugIjo2MCwi7Jyg64uI7Y+8Ijo2MCwi7Zes6riwIjo2MCwi7J6l67mEIjo2MCwi7ZW07JaR6rK97LCwIjo2MCwi64yA7ZS87IaMIjo2MCwi7Jqp6rCQIjo2MCwi7ZmU7IOBIjo2MCwi7ZmN7IiYIjo1OCwi7J2Y7IKsIjo1NSwi6rCE7Zi47IKsIjo1NSwi67SJ7IKsIjo1NSwi7J6l7ZmUIjo1NSwi66eI7Iqk7YGsIjo1NSwi7LK066ClIjo1NSwi7Yq465+tIjo1NSwi6rG066y8Ijo1NSwi7J6l656Y7Z2s66edIjo1NSwi7J2R6riJ7IukIjo1NSwi67aA7IOBIjo1NSwi7YOI7LacIjo1NSwi7JiI67CpIjo1NSwi7JWI7KCE6rWQ7JyhIjo1NSwi7J6l6rCRIjo1MCwi6re866y0Ijo1MCwi7YOc7ZKNIjo1MCwi67OR7JuQIjo1MCwi66y87Ya1Ijo1MCwi67mo6rCE7IOJIjo1MCwi7KCQ6rKAIjo1MCwi7KCE6riwIjo0NSwi6rWQ64yAIjo0NSwi64u57KeBIjo0NSwi7Iuc66+8Ijo0NSwi7JWE7YyM7Yq4Ijo0NSwi6rO17J6lIjo0NSwi7KeA7YK07J20Ijo0NSwi7IiY7Zi47J6QIjo0NSwi7JW86re8Ijo0MCwi7KeB7J6lIjo0MCwi7J6Q64+Z7LCoIjo0MCwi7KCE7ZmUIjo0MCwi7J6sIjo0MCwi7IOB7LKYIjo0MCwi7KO87Zmp7IOJIjo0MCwi67KI6rCcIjozNSwi6rWt66+8IjozNSwi7IKs656MIjozNSwi7KO97J2MIjozNSwi6r+IIjozNSwi64+E66GcIjozNSwi65287J207YSwIjozNSwi7ISx64OlIjozNSwi7ISg7IOd64uYIjozMCwi7Iuc7LKtIjozMCwi7KCV67aAIjozMCwi6rWt6rCAIjozMCwi64Ko7J6QIjozMCwi7Ja066aw7J20IjozMCwi7LSb67aIIjozMCwi64Kc66GcIjozMCwi6rCA7Iqk66CI7J247KeAIjozMCwi6rK967mEIjozMCwi64+E6rWsIjozMCwi7JW86rCEIjozMCwi65WAIjozMCwi7JWE7J20IjoyNSwi6rCA7KGxIjoyNSwi7JWE67mgIjoyNSwi7KeRIjoyNSwi64+E7IucIjoyNSwi67CU656MIjoyNSwi7Jq064+ZIjoyNSwi64u067CwIjoyNSwi67O07J2865+sIjoyNSwi67O07JWIIjoyNSwi7ZS866GcIjoyNSwi7Jes7J6QIjoyMCwi7Iqs7ZSUIjoyMCwi6rCcIjoyMCwi6rOg7JaR7J20IjoyMCwi7IKwIjoyMCwi7ZWZ6rWQIjoyMCwi67mEIjoyMCwi6rO16riwIjoyMCwi7KCE7J+BIjoyMCwi6riw6rOEIjoyMCwi66q4IjoyMCwi7IaM66asIjoyMCwi7IOI67K9IjoyMCwi7Z2s66edIjoyMCwi7Lmc6rWsIjoxNSwi7JeE66eIIjoxNSwi7IKs656RIjoxNSwi64+Z66y8IjoxNSwi7IiyIjoxNSwi67CU64ukIjoxNSwi7ZqM7IKsIjoxNSwi67mE7ZaJ6riwIjoxNSwi7JiB7ZmUIjoxNSwi7Y+J7ZmUIjoxNSwi67mbIjoxNSwi67CkIjoxNSwi7KO867CpIjoxNSwi7ZaJ67O1IjoxMiwi66eI7J2MIjoxMiwi67CwIjoxMiwi7Iuc6rCEIjoxMCwi64+IIjoxMCwi64KY66y0IjoxMCwi6rCVIjoxMCwi7ZWY64qYIjoxMCwi7Iuc7J6lIjoxMCwi6riw7LCoIjoxMCwi6rO87ZWZIjoxMCwi7KCV7LmYIjoxMCwi7IaQIjoxMCwi7IOJIjoxMCwi7Jet7IKsIjo4LCLqtazrpoQiOjgsIu2Wh+u5myI6OCwi7Z2ZIjo4LCLrsJwiOjgsIuydjOyLnSI6NSwi67ClIjo1LCLsg4giOjUsIuq9gyI6NSwi7J6Q7KCE6rGwIjo1LCLsu7Ttk6jthLAiOjUsIuyiheq1kCI6NSwi7JiI7IigIjo1LCLsnYzslYUiOjUsIuyxhSI6NSwi6rKM7J6EIjo1LCLqs7XrtoAiOjUsIuqzvOydvCI6Mywi7IiY7ZWZIjozLCLsp4jssYUiOjJ9fSwi64OJ7J6l6rOgIjp7ImNhdCI6IuyCrOusvCIsInRhYmxlIjp7IuyWkeusuO2YleuDieyepeqzoCI6OTgsIuuvuOuLiOuDieyepeqzoCI6OTgsIuq5gOy5mOuDieyepeqzoCI6OTcsIuuDieyepSI6OTYsIuuDieyepeyLpCI6OTYsIuuDieuPmeqzoCI6OTUsIuuDieuPmeyLpCI6OTUsIuqwgOyghOygnO2SiCI6OTIsIuqwgOyghCI6OTAsIuuDieuPmSI6OTAsIuuDieuPmeyLne2SiCI6OTAsIuuDieyepeywveqzoCI6OTAsIuyLne2SiCI6ODYsIuydjOyLnSI6ODUsIuyLneyerOujjCI6ODUsIuyjvOuwqSI6ODUsIuu2gOyXjCI6ODUsIuyVhOydtOyKpOuwleyKpCI6ODUsIuuDieqwgSI6ODUsIuyWvOydjCI6ODUsIuyghOyekOygnO2SiCI6ODUsIuuztOuDiSI6ODUsIuuDieq4sCI6ODIsIuuztOq0gCI6ODIsIuq5gOy5mCI6ODIsIuuwmOywrCI6ODAsIuyggOyepSI6ODAsIuy/qOufrCI6ODAsIuyasOycoCI6ODAsIuyghOyekOugiOyduOyngCI6ODAsIuuDieunpCI6ODAsIuyWvOydjO2LgCI6ODAsIuuDieyepeywqCI6ODAsIuyLoOyEoCI6NzgsIuuLrOqxgCI6NzgsIuqzhOuegCI6NzgsIuyxhOyGjCI6NzYsIuqzvOydvCI6NzYsIuqzoOq4sCI6NzUsIuyYqOuPhCI6NzAsIuyYqOuPhOyhsOygiCI6NzAsIuycoO2Gteq4sO2VnCI6NzAsIuy5mOymiCI6NzAsIuuyhO2EsCI6NzAsIuyalOqxsO2KuCI6NzAsIuuwgO2PkOyaqeq4sCI6NzAsIuyVley2leq4sCI6NzAsIuyXkOyWtOy7qCI6NzAsIuyalOumrCI6NzAsIuyWvOydjOusvCI6NzAsIuyVhOydtOyKpO2BrOumvCI6NzIsIuydjOujjCI6NzIsIuyDneyEoCI6NzIsIuyEuO2Dgeq4sCI6NzIsIuy7tO2UhOugiOyEnCI6NzIsIuuRkOu2gCI6NjgsIuqwgOyKpOugiOyduOyngCI6NjgsIuusvCI6NjUsIuyjvOyKpCI6NjUsIuyLse2BrOuMgCI6NjUsIuyLneq4sOyEuOyymeq4sCI6NjUsIuyghOq4sCI6NjUsIuunpeyjvCI6NjIsIuyEnOumrCI6NjAsIuy9nOudvCI6NjAsIuyhsOumrOuMgCI6NjAsIuyYpOu4kCI6NjAsIuyEoOuwmCI6NjAsIuuniO2KuCI6NjAsIuq4sOqzhCI6NjAsIuyDneyImCI6NjAsIuu2gO2MqCI6NTUsIuy2lOychCI6NTUsIuusvOuzkSI6NTUsIuyCrOydtOuLpCI6NTUsIuyyreyGjOq4sCI6NTUsIuyghOugpSI6NTUsIuyEnOuejSI6NTUsIu2OuOydmOygkCI6NTUsIuyepeuztOq4sCI6NTUsIuuwpSI6NTUsIuqwhOyLnSI6NTUsIuyVvOyLnSI6NTUsIuynkSI6NTUsIuusuCI6NTUsIuyImOuwlSI6NTUsIuunjOuRkCI6NTUsIuuwgO2CpO2KuCI6NTUsIu2FlOugiOu5hOyghCI6NTAsIu2LsOu5hCI6NDgsIuyVhOydtOyKpCI6NTAsIuy9mOyEvO2KuCI6NTAsIuuqqO2EsCI6NTAsIuyGkOyeoeydtCI6NTAsIuy5uCI6NTAsIu2GtSI6NTAsIuyalOumrOyCrCI6NTAsIuyLneuLuSI6NTAsIuyEoO2Sjeq4sCI6NTAsIuyekOyEnSI6NTAsIuqzoOy2lOyepSI6NTAsIuuQnOyepSI6NTAsIuyGjOyKpCI6NTAsIu2WhCI6NTAsIuyghOybkCI6NDgsIuyGjOyLnOyngCI6NDgsIuu5tSI6NDUsIu2UjOufrOq3uCI6NDUsIuyLnOyepSI6NDUsIuyXrOumhCI6NDUsIu2PrOuPhCI6NDUsIuuUuOq4sCI6NDUsIuyCrOqzvCI6NDUsIu2GoOuniO2GoCI6NDUsIuy8gOyyqSI6NDUsIuuniOyalOuEpOymiCI6NDUsIuuyoOydtOy7qCI6NDUsIuqwgOyKpCI6NDAsIuyGjOydjCI6NDAsIuu0ieyngCI6NDAsIu2PrOyepSI6NDAsIuuwsOuLrCI6NDAsIuuPhOq1rCI6NDAsIuuNlOychCI6NDAsIuuDhOyDiCI6NDAsIuygleumrCI6NDAsIuupnOuhoCI6NDAsIuyWke2MjCI6NDAsIuydtOycoOyLnSI6NDAsIu2UvOyekCI6NDAsIuu5hOuLkCI6MzUsIuqxsOyLpCI6MzUsIu2YuO2FlCI6MzUsIuqyqOyauCI6MzUsIuyXtCI6MzUsIuyyreyGjCI6MzUsIuyXmOyngCI6MzUsIuyCvOyEsSI6MzUsIuyXhOuniCI6MzUsIu2dsOyDiSI6MzUsIuuwlOuCmOuCmCI6MzUsIuuniOuKmCI6MzUsIuu5me2VmCI6MzUsIuuwqSI6MzAsIuq4ieyLnSI6MzAsIuqwgOyhsSI6MzAsIuuplOuqqCI6MzAsIuu2geq3uSI6MzAsIuuCqOq3uSI6MzAsIuyCrOustOyLpCI6MjUsIuy7tO2TqO2EsCI6MjUsIu2Oreq3hCI6MjUsIuyKpO2LsOy7pCI6MjUsIuy9lOy5tOy9nOudvCI6MjUsIuuIiCI6MjAsIuqzvO2VmSI6MjAsIuqzteq4sCI6MjAsIuyGjOumrCI6MjAsIuu4jOuenOuTnCI6MjAsIuuIiOyCrOuejCI6MjAsIuyekOuPmeywqCI6MTUsIu2ajOyCrCI6MTUsIuuzkeybkCI6MTUsIuy5qOyLpCI6MTUsIuyVhOu5oCI6MTUsIuyCrOuejCI6MTUsIuuPiCI6MTUsIuu5myI6MTUsIuuwlOuejCI6MTUsIu2Vmeq1kCI6MTAsIu2ZlOyepeyLpCI6MTAsIuyghO2ZlCI6MTAsIu2WieuztSI6MTAsIuyLnOqwhCI6MTAsIuyVhOydtCI6MTAsIuydmOyekCI6MTAsIuywveusuCI6MTAsIuu2iCI6MTAsIuyDiSI6MTAsIuyGkCI6MTAsIuyYtyI6OCwi7Lmc6rWsIjo4LCLssYXsg4EiOjgsIuq9gyI6OCwi6rOg7JaR7J20Ijo4LCLsl63sgqwiOjUsIuyYiOyIoCI6NSwi7J2M7JWFIjo1LCLsmIHtmZQiOjUsIuyxhSI6NSwi6rKM7J6EIjo1LCLsmrTrj5kiOjUsIuyCrOuekSI6NSwi67mE7ZaJ6riwIjo1LCLquLDssKgiOjUsIuuwsCI6NSwi6rCA67CpIjo1LCLrgpjrrLQiOjUsIuuwlOuLpCI6NSwi67mEIjo1LCLrj5nrrLwiOjUsIuqwnCI6NSwi66q4Ijo1LCLsg53rqoUiOjUsIuyLoOuwnCI6Mywi7J6Q7KCE6rGwIjozLCLsiJjtlZkiOjMsIuqzteu2gCI6Mywi6r+IIjozLCLsoITsn4EiOjMsIu2Pie2ZlCI6Mywi7ZWY64qYIjozLCLsgrAiOjMsIuqwlSI6Mywi7Z2ZIjozLCLsg4giOjMsIuuniOydjCI6Mywi7KO97J2MIjozLCLsoJXsuZgiOjIsIuyiheq1kCI6Miwi7KeI7LGFIjoyfX0sIuuTseyCsCI6eyJjYXQiOiLtmZzrj5kiLCJ0YWJsZSI6eyLsgrDtlokiOjk3LCLsgrAiOjk1LCLrk7HsgrDroZwiOjk1LCLrk7HsgrDtmZQiOjk1LCLrk7HsgrDrs7UiOjk1LCLrk7HsgrDsiqTti7EiOjk1LCLrk7HsgrDqsJ0iOjk1LCLrk7HrsJgiOjkzLCLrk7HsgrDqsIDrsKkiOjkzLCLsgrDslYXsnbgiOjkzLCLtlZjsnbTtgrkiOjkyLCLtirjroIjtgrkiOjkyLCLsoJXsg4EiOjkyLCLsgrDquLgiOjkyLCLsgrDslYXtmowiOjkyLCLsgrDslYUiOjkwLCLtlZzrnbzsgrAiOjkwLCLsp4DrpqzsgrAiOjkwLCLshKTslYXsgrAiOjkwLCLrtoHtlZzsgrAiOjkwLCLrtInsmrDrpqwiOjg4LCLriqXshKAiOjg4LCLrsLDrgq0iOjg4LCLtgbTrnbzsnbTrsI0iOjg1LCLslZTrsr3rk7HrsJgiOjg1LCLqvK3rjIDquLAiOjg1LCLsiqTti7EiOjg1LCLslYTsnbTsoKAiOjg1LCLrsLHrkZDsgrAiOjg1LCLsl5DrsqDroIjsiqTtirgiOjg1LCLtnojrp5DrnbzslbwiOjg1LCLsmrTrj5kiOjg1LCLsnpDsl7AiOjgyLCLqs4Tqs6EiOjgwLCLsgrDrp6UiOjgwLCLsiLIiOjgwLCLsmKTrpbTrp4kiOjgwLCLqsbfquLAiOjgwLCLsgrDsnqUiOjgwLCLshbDrpbTtjIwiOjgwLCLqta3rpr3qs7Xsm5AiOjgwLCLslZTrsr0iOjc4LCLshKTsgrAiOjc4LCLsgrDssYUiOjc4LCLqs6jsp5zquLAiOjc1LCLrsJTsnIQiOjc1LCLqsr3suZgiOjc1LCLtko3qsr0iOjc1LCLrgrTrpqzrp4kiOjc1LCLsuqDtlZEiOjc1LCLslYztlITsiqQiOjc1LCLsnbzstpwiOjcyLCLssrTroKUiOjcyLCLslbzsmIEiOjcyLCLqsbTqsJUiOjcyLCLqs6Dsp4AiOjcwLCLri6jtko0iOjcwLCLsoITrp50iOjcwLCLsnbTsoJXtkZwiOjcwLCLsp4DtjKHsnbQiOjcwLCLrrLzthrUiOjcwLCLthZDtirgiOjcwLCLroZztlIQiOjcwLCLst6jrr7giOjcwLCLroIjsoIAiOjcwLCLsobDrgpwiOjcwLCLrjIDtlLzshowiOjY4LCLsoIjrsr0iOjY1LCLrgpjrrLQiOjY1LCLrgpjsuajrsJgiOjY1LCLrrLwiOjY1LCLrj4Tsi5zrnb0iOjY1LCLrsKfspIQiOjY1LCLslb3siJjthLAiOjY1LCLsibzthLAiOjY1LCLsl6ztlokiOjY1LCLsvIDsnbTruJTsubQiOjY1LCLqs7XquLAiOjY1LCLquLgiOjYwLCLsp4Drj4QiOjYwLCLrqqjsnpAiOjYwLCLqsITsi50iOjYwLCLquYDrsKUiOjYwLCLsobDquYUiOjYwLCLri6TrpqwiOjYwLCLsl6zqsIAiOjYwLCLso7zrp5AiOjYwLCLrj5ntmLjtmowiOjYwLCLslYjsoIQiOjYwLCLrj4TsoIQiOjYwLCLslbzsg53tmZQiOjYwLCLsnbzrqrAiOjYwLCLtj63tj6wiOjYwLCLqsIDsnYQiOjYwLCLrgpjrrLTqs4Tri6giOjYwLCLtnZkiOjU1LCLrgpnsl70iOjU1LCLtlZjripgiOjU1LCLslYjqsJwiOjU1LCLsgrDshowiOjU1LCLqs4Tri6giOjU1LCLslYjrgrTtjJAiOjU1LCLsnqXqsJEiOjU1LCLsu7XrnbzrqbQiOjU1LCLslZTsnpAiOjU1LCLrn6zri50iOjU1LCLrp4jrnbzthqQiOjU1LCLqt7zsnKEiOjU1LCLtlLzroZwiOjU1LCLtnLTsi50iOjU1LCLtnLTsnbwiOjU1LCLqsIDsnbTrk5wiOjU1LCLstpTrnb0iOjU1LCLqtazsobAiOjU1LCLrqafrj7zsp4AiOjU1LCLshLHst6giOjU1LCLslbzsg50iOjU1LCLsi6DrsJwiOjU1LCLrj4wiOjUwLCLtkoAiOjUwLCLrsJTrnowiOjUwLCLqtazrpoQiOjUwLCLtmZjqsr0iOjUwLCLsgqzssLAiOjUwLCLsoIgiOjUwLCLri6TsnbTslrTtirgiOjUwLCLqt7nrs7UiOjUwLCLsnbjrgrQiOjUwLCLrqqntkZwiOjUwLCLqsqjsmrgiOjUwLCLrsJwiOjUwLCLqvYMiOjQ1LCLriIgiOjQ1LCLri6TrnozspZAiOjQ1LCLqs7AiOjQ1LCLrsYAiOjQ1LCLqs7Xsm5AiOjQ1LCLrtIQiOjQ1LCLsgqzqs6AiOjQ1LCLsg53tg5wiOjQ1LCLtlbQiOjQwLCLsg4giOjQwLCLrsozroIgiOjQwLCLsi5zqs6giOjQwLCLtmLjsiJgiOjQwLCLsnpDsoITqsbAiOjQwLCLrqrgiOjQwLCLsl6zrpoQiOjQwLCLsgrDsi6DroLkiOjQwLCLruYQiOjM1LCLssrTspJEiOjM1LCLrp4jsnYQiOjM1LCLqsJUiOjM1LCLrj5nrrLwiOjM1LCLrqqjquLAiOjM1LCLqsIDsobEiOjM1LCLsuZzqtawiOjM1LCLsmLciOjM1LCLrsJTri6QiOjMwLCLshKwiOjMwLCLrsoTsiqQiOjMwLCLsgqzrnowiOjMwLCLslYTruaAiOjMwLCLsnYzsi50iOjMwLCLqs7zsnbwiOjMwLCLsl4Trp4giOjI1LCLrsKUiOjI1LCLtlonrs7UiOjI1LCLrj4TqtawiOjI1LCLslYTsnbQiOjIwLCLsi5zqsIQiOjIwLCLsnpDrj5nssKgiOjIwLCLshpAiOjIwLCLrp4jsnYwiOjIwLCLqs6DquLAiOjIwLCLqsJwiOjE1LCLrj4Tsi5wiOjE1LCLquLDssKgiOjE1LCLqv4giOjE1LCLtj4ntmZQiOjE1LCLsooXqtZAiOjE1LCLruZsiOjE1LCLsg53rqoUiOjE1LCLso73snYwiOjE1LCLrubUiOjE1LCLtlZnsg50iOjEyLCLqs6DslpHsnbQiOjEwLCLsp5EiOjEwLCLtmozsgqwiOjEwLCLrs5Hsm5AiOjEwLCLruYTtlonquLAiOjEwLCLshKDsg53ri5giOjEwLCLsgqzrnpEiOjEwLCLsl63sgqwiOjEwLCLsoITtmZQiOjEwLCLrqLjrpqwiOjEwLCLshozrpqwiOjEwLCLtlZnqtZAiOjgsIuuPiCI6OCwi7IOJIjo4LCLsi5zsnqUiOjUsIuyKrO2UlCI6NSwi6rO87ZWZIjo1LCLsmIjsiKAiOjUsIuydjOyVhSI6NSwi7JiB7ZmUIjo1LCLssYUiOjUsIuqyjOyehCI6NSwi7Lu07ZOo7YSwIjozLCLquLDqs4QiOjMsIuygley5mCI6Mywi7KCE7J+BIjozLCLqs7XrtoAiOjMsIuyImO2VmSI6Miwi7KeI7LGFIjoyfX0sIuuwlOydtOyYrOumsCI6eyJjYXQiOiLsgqzrrLwiLCJ0YWJsZSI6eyLrsJTsnbTslrzrprAiOjk5LjUsIu2YhOyVheq4sCI6OTcsIuuwlOydtOyYrOumrOuLiOyKpO2KuCI6OTcsIuyVheq4sCI6OTUsIuuwlOydtOyYrOumsOy8gOydtOyKpCI6OTUsIu2YhCI6OTQsIu2YhOyVhSI6OTMsIuu5hOyYrOudvCI6OTIsIu2ZnCI6OTIsIuyXsOyjvCI6OTIsIu2YhOyVheyCrOykkeyjvCI6OTIsIuyKpO2KuOudvOuUlOuwlOumrOyasOyKpCI6OTIsIuyyvOuhnCI6OTAsIuydjOyVhSI6OTAsIuyXsOyjvOyekCI6OTAsIuyYpOy8gOyKpO2KuOudvCI6OTAsIuyWtOq5qOuwm+y5qCI6OTAsIu2Eseuwm+y5qCI6OTAsIu2BtOuemOyLnSI6ODgsIuyXsOyjvO2ajCI6ODgsIuq1kO2WpeyVheuLqCI6ODgsIu2UvOy5mOy5tO2GoCI6ODgsIuy9mO2KuOudvOuyoOydtOyKpCI6ODUsIuykhCI6ODUsIuyGoeynhCI6ODUsIuyngO2MkCI6ODUsIuydjOyVheqwgCI6ODUsIuyLpOuCtOyVhSI6ODUsIuyCrOykkeyjvCI6ODUsIu2YkeyjvOqzoSI6ODUsIuu5hOu4jOudvO2GoCI6ODUsIu2MjOqwgOuLiOuLiCI6ODUsIuyyvOumrOyKpO2KuCI6ODUsIuyVheuztCI6ODAsIuu4jOumv+yngCI6ODAsIuuPheyjvCI6ODAsIuydjOyVhe2ajCI6ODAsIuyEoOycqCI6ODAsIuyhsOycqCI6ODAsIuunkOy0nSI6ODAsIuygleqyve2ZlCI6ODAsIuuqheq4sCI6ODAsIuupnOuhnOuUlCI6NzgsIu2VqeyjvCI6NzgsIuyVmeyDgeu4lCI6NzgsIuu5hOuwnOuUlCI6NzgsIu2VtOq4iCI6NzUsIuyGjOuCmO2DgCI6NzUsIuydjOyDiSI6NzUsIu2KnOuLnSI6NzUsIu2BrOugiOuqqOuCmCI6NzUsIuyngO2cmOyekCI6NzIsIuqzteyXsCI6NzIsIuydjO2RnCI6NzIsIuugiOyKqCI6NzIsIu2VmO2UhCI6NzIsIuuwlO2dkCI6NzIsIuq4sO2DgCI6NzAsIuyekeqzoeqwgCI6NzAsIuq1kO2WpeqzoSI6NzAsIuy9mOyEnO2KuCI6NzAsIuy9mOyEnO2KuO2ZgCI6NzAsIuqwgOyVvOq4iCI6NzAsIuuquO2GtSI6NzAsIuuqqOywqOultO2KuCI6NzAsIuydjOyVhe2VmeybkCI6NzAsIuyYiOyIoCI6NzAsIuyKpO2DgOy5tO2GoCI6NzAsIu2UvOyVhOuFuCI6NjgsIuunjOuPjOumsCI6NjgsIuqxsOusuOqzoCI6NjUsIuy8gOydtOyKpCI6NjUsIuqwgOusuOu5hOuCmOustCI6NjUsIu2ZlOydjCI6NjUsIuyGlOuhnCI6NjUsIuydjCI6NjUsIuydjOuMgCI6NjUsIuydjOyVheyEoOyDneuLmCI6NjUsIuuyoO2GoOuypCI6NjUsIuyYiOyIoOqwgCI6NjUsIu2UjOujqO2KuCI6NjIsIuyasOy/qOugkOugiCI6NjAsIuustOuMgCI6NjAsIuyXsOyKtSI6NjAsIuuLqO2SjeuCmOustCI6NjAsIuyCrOqzhCI6NjAsIuyhsOycqOyCrCI6NjAsIuuqqeyerCI6NTgsIuuCmOustCI6NTUsIu2KuOufvO2OqyI6NTUsIuumrOuTrCI6NTUsIuyepeyduCI6NTUsIuyGkOqwgOudvSI6NTUsIuydtO2DiOumrOyVhCI6NTUsIuqxsOumrOqzteyXsCI6NTUsIuuyhOyKpO2CuSI6NTUsIu2UvOyVhOuLiOyKpO2KuCI6NTUsIuuFuOuemCI6NTAsIuygnOyekSI6NTAsIuqzteuwqSI6NTAsIuyWtOq5qCI6NTAsIuyYge2ZlOydjOyVhSI6NTAsIuydjOuwmCI6NTAsIuyYiOqzoCI6NTAsIuydjOyVheuMgCI6NTAsIuuTnOufvCI6NDUsIuuLiOyKpCI6NDUsIuyghOqztSI6NDUsIuyImOygnCI6NDUsIuugiOy9lOuTnCI6NDUsIuqwkOyEsSI6NDUsIuqwkOuPmSI6NDUsIu2EsSI6NDUsIuq3gCI6NDUsIu2VqeywvSI6NDUsIuyEseyVhSI6NDUsIuuwnOugiCI6NDAsIuqzoOqwgCI6NDAsIuqysO2YvOyLnSI6NDAsIuyGkCI6NDAsIu2MlCI6NDAsIuyYpOyKpO2KuOumrOyVhCI6NDAsIuu5iCI6NDAsIuyerOymiCI6NDAsIuq1reyVhSI6NDAsIuuwtOuTnCI6NDAsIu2VmeybkCI6NDAsIuuqhe2SiCI6MzUsIuqwgOyImCI6MzUsIuuniOydtO2BrCI6MzUsIuuTnOugiOyKpCI6MzUsIuqwiOyDiSI6MzUsIuycoOufvSI6MzUsIuyEoOyDneuLmCI6MzUsIuyKpO2UvOy7pCI6MzAsIuyKrO2UlCI6MzAsIuuIiOusvCI6MzAsIuyEseuLuSI6MzAsIuq0ke2DnSI6MzAsIu2VmeyDnSI6MzAsIuuPheydvCI6MzAsIuuPhOq1rCI6MzAsIuqwgOqyqSI6MjUsIuy2pCI6MjUsIuudvOuUlOyYpCI6MjUsIuydtOyWtO2PsCI6MjUsIuq1kO2ajCI6MjUsIuydmOyekCI6MjUsIu2Vmeq1kCI6MjUsIu2MnSI6MjUsIuunkCI6MjAsIuyYge2ZlCI6MjAsIuuPiCI6MjAsIuyCrOuekSI6MjAsIu2WieuztSI6MjAsIuq/iCI6MjAsIuuniOydjCI6MjAsIuyWtOumsOydtCI6MjAsIuuhnSI6MjAsIuyVhOydtOuPjCI6MTUsIuuTnOudvOuniCI6MTUsIuyXreyCrCI6MTUsIu2Pie2ZlCI6MTUsIuyiheq1kCI6MTUsIuyDiCI6MTUsIuyCrOuejCI6MTUsIuyVhOydtCI6MTUsIuyXhOuniCI6MTUsIuqwgOuwqSI6MTUsIuuquCI6MTUsIuyxhSI6MTAsIuqzteu2gCI6MTAsIuq4sOqzhCI6MTAsIuyImO2VmSI6MTAsIuuwlOuejCI6MTAsIuq9gyI6MTAsIuqwgOyhsSI6MTAsIuy5nOq1rCI6MTAsIuynkSI6MTAsIuyDiSI6MTAsIu2KuOuhnO2KuCI6MTAsIuqzvO2VmSI6OCwi7ZWY64qYIjo4LCLsi5zqsIQiOjgsIuyYtyI6OCwi64+E7IucIjo4LCLruZsiOjgsIu2eme2VqSI6OCwi6rKM7J6EIjo1LCLsmrTrj5kiOjUsIuy7tO2TqO2EsCI6NSwi7KCE7ZmUIjo1LCLrrLwiOjUsIuuwlOuLpCI6NSwi7IKwIjo1LCLruYQiOjUsIuuPmeusvCI6NSwi6rOg7JaR7J20Ijo1LCLssYXsg4EiOjUsIuyLnOyepSI6NSwi7IOd66qFIjo1LCLso73snYwiOjUsIuydjOyLnSI6Mywi6rO87J28IjozLCLrtogiOjMsIuqwnCI6Mywi7Iug67CcIjozLCLtmozsgqwiOjMsIuuzkeybkCI6Mywi7J6Q64+Z7LCoIjozLCLruYTtlonquLAiOjMsIuyghOyfgSI6Mywi67ClIjoyLCLqs6DquLAiOjIsIuygley5mCI6Miwi7KeI7LGFIjoyfX19fQ==</script>
+<script>
+(() => {
+  'use strict';
+  const $ = (s, r = document) => r.querySelector(s);
+  const el = (tag, attrs = {}, ...kids) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v == null || v === false) continue;
+      if (k === 'class') n.className = v;
+      else if (k === 'text') n.textContent = v;
+      else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, v === true ? '' : v);
+    }
+    for (const kid of kids) if (kid != null) n.append(kid);
+    return n;
+  };
+
+  // ───────── 데이터
+  let DATA = null;
+  try {
+    const raw = $('#puzzle-data').textContent.trim();
+    const bytes = Uint8Array.from(atob(raw), c => c.charCodeAt(0));
+    DATA = JSON.parse(new TextDecoder().decode(bytes));
+  } catch (e) { DATA = null; }
+  if (!DATA || !DATA.words) {
+    $('#home').textContent = '문제 데이터를 불러오지 못했습니다. 페이지를 다시 열어 주세요.';
+    return;
+  }
+
+  const MAX_GUESS = 20, FAIL_SCORE = 25, HINT_AFTER = 10, HINT_PENALTY = 3;
+  const BANDS = DATA.criteria.bands; // [{min,label,desc}] 내림차순
+  const K = { state: 'bawc.state.v1', rec: 'bawc.records.v1', ai: 'bawc.aicache.v1', name: 'bawc.name.v1' };
+  const LS = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 저장 불가 환경 */ } },
+    del(k) { try { localStorage.removeItem(k); } catch (e) { /* 무시 */ } }
+  };
+  const bandOf = s => BANDS.find(b => s >= b.min) || BANDS[BANDS.length - 1];
+  const bandKey = s => s >= 100 ? 'exact' : s >= 95 ? 'b95' : s >= 80 ? 'b80' : s >= 60 ? 'b60' : s >= 40 ? 'b40' : s >= 20 ? 'b20' : 'b0';
+  const fmtPct = s => (Math.round(s * 2) / 2).toFixed(1) + '%';
+  const fmtTime = ms => { const t = Math.max(0, Math.floor(ms / 1000)); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
+  const norm = w => (w || '').normalize('NFC').replace(/[\s·.,!?'"()\[\]~_\/-]/g, '');
+  const HANGUL = /^[가-힣]{1,8}$/;
+  const SRC_LABEL = { exact: '정답', table: '사전 분석표', ai: '실시간 AI', out: '범위 밖', hint: 'AI 힌트' };
+
+  // ───────── 실시간 AI 판정 (sample 기능, 없으면 사전 분석표만)
+  let sampleFn = null, aiState = 'checking'; // checking | ready | off | denied
+  (async () => {
+    try { sampleFn = (window.claude && typeof window.claude.use === 'function') ? await window.claude.use('sample') : null; }
+    catch (e) { sampleFn = null; }
+    aiState = sampleFn ? 'ready' : 'off';
+    renderAiStatus();
+  })();
+
+  function anchorsFrom(table) {
+    const es = Object.entries(table).sort((a, b) => b[1] - a[1]);
+    const pick = (lo, hi, n) => es.filter(([, v]) => v >= lo && v <= hi).slice(0, n);
+    return [...pick(90, 99.5, 3), ...pick(75, 89.5, 3), ...pick(55, 74.5, 3), ...pick(30, 54.5, 2), ...pick(10, 29.5, 2), ...pick(0, 9.5, 2)];
+  }
+  async function aiScore(answer, g, table) {
+    const cal = DATA.criteria.calibration;
+    const prompt = [
+      '당신은 한국어 명사 두 개의 "유사도"를 0에서 99.5 사이 숫자(0.5 단위)로 판정하는 심판입니다. 데블스 플랜 3 "히든 워드"와 같은 기준을 씁니다.',
+      '기준: (1) 의미적 거리(뜻이 얼마나 같은가)와 (2) 관계적 구조(상위어·하위어·부분·재료·짝)가 가장 무겁고, (3) 문맥적 공생(함께 쓰이는 정도)은 보조적입니다. 함께 자주 쓰여도 뜻이 다르면 낮게 봅니다.',
+      '구간: 유의어·바로 위아래 개념 95 이상 / 같은 범주의 짝·부분·재료 80~94.5 / 같은 세계의 이웃 60~79.5 / 느슨한 관련 40~59.5 / 우연한 문맥 20~39.5 / 무관 0~19.5.',
+      '방송 보정 사례(정답 "' + cal.answer + '"): ' + cal.pairs.map(([w, v]) => w + ' ' + v).join(', '),
+      '이번 정답 "' + answer + '"의 기준점: ' + anchorsFrom(table).map(([w, v]) => w + ' ' + v).join(', '),
+      '판정할 입력 단어: "' + g + '"',
+      '입력이 정답과 같은 말이 아니면 99.5를 넘기지 마세요. 입력이 명사가 아니거나 뜻을 알 수 없는 말이면 5 이하로 판정하세요.',
+      '반드시 JSON 객체 하나로만 답하세요. 예: {"score": 62.5}'
+    ].join('\n');
+    const out = await sampleFn.json(prompt, { modelTier: 'quick', cache: { gcTime: 86400000 } });
+    const s = Number(out && typeof out === 'object' ? out.score : out);
+    if (!Number.isFinite(s)) throw { code: 'invalid_json', message: 'no score' };
+    return Math.round(Math.max(0, Math.min(99.5, s)) * 2) / 2;
+  }
+  function outScore(a, g) {
+    let h = 7; const s = a + '|' + g;
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return 0.5 + (h % 18) * 0.5; // 0.5 ~ 9.0: 분석 범위 밖 단어는 무관으로 판정
+  }
+  async function judge(answer, g) {
+    const spec = DATA.words[answer];
+    if (g === answer) return { score: 100, src: 'exact' };
+    if (Object.prototype.hasOwnProperty.call(spec.table, g)) return { score: spec.table[g], src: 'table' };
+    const cache = LS.get(K.ai, {}); const ck = answer + '|' + g;
+    if (typeof cache[ck] === 'number') return { score: cache[ck], src: 'ai' };
+    if (sampleFn && aiState === 'ready') {
+      try {
+        const s = await aiScore(answer, g, spec.table);
+        cache[ck] = s; LS.set(K.ai, cache);
+        return { score: s, src: 'ai' };
+      } catch (e) {
+        const code = e && e.code;
+        if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(code)) { aiState = 'denied'; renderAiStatus(); }
+        else if (code === 'rate_limited') setMsg('AI 판정 한도에 걸려 이 단어는 사전 분석표 기준(범위 밖)으로 처리했습니다.', true);
+        else setMsg('AI 판정에 실패해 이 단어는 사전 분석표 기준(범위 밖)으로 처리했습니다.', true);
+      }
+    }
+    return { score: outScore(answer, g), src: 'out' };
+  }
+
+  // ───────── 게임 상태
+  let S = null;       // {mode:'single'|'challenge'|'practice', setId, words:[], idx, cur, results:[], finished, saved}
+  let busy = false;
+  const newWord = answer => ({ answer, guesses: [], count: 0, penalty: 0, hintUsed: false, done: false, result: null, startedAt: Date.now(), endedAt: null });
+  const save = () => { if (S) LS.set(K.state, S); else LS.del(K.state); };
+  const best = c => c.guesses.reduce((m, g) => Math.max(m, g.s), 0);
+  const wordScore = r => r.result === 'win' ? r.count + r.penalty : FAIL_SCORE;
+  const totalScore = results => results.reduce((a, r) => a + wordScore(r), 0);
+  const totalMs = () => S.results.reduce((a, r) => a + r.ms, 0) + (S.cur && !S.cur.done ? Date.now() - S.cur.startedAt : 0);
+  const allWords = () => Object.keys(DATA.words);
+
+  function startSingle() {
+    const pool = allWords().filter(w => w !== DATA.practice);
+    const recent = (LS.get(K.rec, {}).single || []).slice(0, 3).map(r => r.answer);
+    const fresh = pool.filter(w => !recent.includes(w));
+    const pick = (fresh.length ? fresh : pool)[Math.floor(Math.random() * (fresh.length ? fresh : pool).length)];
+    S = { mode: 'single', setId: null, words: [pick], idx: 0, cur: newWord(pick), results: [], finished: false, saved: false };
+    begin();
+  }
+  function startPractice() {
+    const w = DATA.practice;
+    S = { mode: 'practice', setId: null, words: [w], idx: 0, cur: newWord(w), results: [], finished: false, saved: true };
+    begin();
+  }
+  function startChallenge(setId) {
+    const set = DATA.sets.find(s => s.id === setId); if (!set) return;
+    S = { mode: 'challenge', setId, words: set.words.slice(), idx: 0, cur: newWord(set.words[0]), results: [], finished: false, saved: false };
+    begin();
+  }
+  function begin() { save(); showView('play'); render(); setTimeout(() => $('#guess').focus(), 0); }
+  function quit() { S = null; save(); render(); }
+
+  async function submit() {
+    if (!S || !S.cur || S.cur.done || busy) return;
+    const input = $('#guess');
+    const g = norm(input.value);
+    if (!g) { setMsg('단어를 입력하세요.'); return; }
+    if (!HANGUL.test(g)) { setMsg('한글 명사만 판정합니다. 띄어쓰기·숫자·기호 없이 1~8글자로 입력하세요.', true); return; }
+    if (S.cur.guesses.some(x => x.w === g)) { setMsg("'" + g + "'은(는) 이미 판정한 단어입니다.", true); return; }
+    busy = true; setBusy(true);
+    setMsg(Object.prototype.hasOwnProperty.call(DATA.words[S.cur.answer].table, g) || g === S.cur.answer ? '판정 중…' : (sampleFn && aiState === 'ready' ? '사전 분석표에 없는 단어입니다. 실시간 AI가 판정합니다…' : '판정 중…'));
+    let r;
+    try { r = await judge(S.cur.answer, g); }
+    finally { busy = false; setBusy(false); }
+    if (!S || !S.cur || S.cur.done) return;
+    S.cur.count += 1;
+    S.cur.guesses.push({ w: g, s: r.score, src: r.src, n: S.cur.count });
+    input.value = '';
+    if (r.score >= 100) finishWord('win');
+    else if (S.cur.count >= MAX_GUESS) finishWord('fail');
+    else setMsg(r.src === 'out' ? "'" + g + "'은(는) 분석 범위 밖 단어라 무관으로 판정했습니다." : '');
+    save(); render();
+    if (!S.cur.done) input.focus();
+  }
+  function finishWord(result) {
+    const c = S.cur; c.done = true; c.result = result; c.endedAt = Date.now();
+    S.results.push({ answer: c.answer, count: c.count, penalty: c.penalty, result, hintUsed: c.hintUsed, ms: c.endedAt - c.startedAt });
+    setMsg('');
+    if (S.mode === 'single' && result !== 'giveup') {
+      const rec = LS.get(K.rec, {}); rec.single = rec.single || [];
+      rec.single.unshift({ answer: c.answer, score: wordScore(S.results[S.results.length - 1]), result, ms: c.endedAt - c.startedAt, date: new Date().toISOString() });
+      rec.single = rec.single.slice(0, 30); LS.set(K.rec, rec);
+    }
+  }
+  function nextWord() {
+    if (!S || S.mode !== 'challenge') return;
+    if (S.idx + 1 >= S.words.length) { S.finished = true; S.cur = null; save(); render(); return; }
+    S.idx += 1; S.cur = newWord(S.words[S.idx]); save(); render(); setTimeout(() => $('#guess').focus(), 0);
+  }
+  function hintAvailable() {
+    const c = S && S.cur; if (!c || c.done || c.hintUsed) return false;
+    return c.count >= HINT_AFTER && best(c) < 95;
+  }
+  function useHint() {
+    if (!hintAvailable()) return;
+    const c = S.cur; const guessed = new Set(c.guesses.map(g => g.w));
+    const cands = Object.entries(DATA.words[c.answer].table).filter(([w, v]) => v <= 94.5 && v >= 60 && !guessed.has(w)).sort((a, b) => b[1] - a[1]);
+    if (!cands.length) { setMsg('더 줄 수 있는 힌트 단어가 없습니다.', true); return; }
+    const [w, v] = cands[0];
+    c.hintUsed = true; c.penalty += HINT_PENALTY;
+    c.guesses.push({ w, s: v, src: 'hint', n: 0 });
+    save(); render();
+  }
+
+  // ───────── 렌더
+  function showView(v) {
+    for (const name of ['play', 'records', 'rules']) {
+      $('#view-' + name).hidden = name !== v;
+      $('#tab-' + name).classList.toggle('on', name === v);
+    }
+    if (v === 'records') renderRecords();
+  }
+  function setMsg(t, err) { const m = $('#msg'); m.textContent = t || ''; m.classList.toggle('err', !!err); }
+  function setBusy(b) { $('#btn-judge').disabled = b; $('#btn-judge').textContent = b ? '판정 중…' : '판정'; }
+  function renderAiStatus() {
+    const p = $('#ai-status'); p.textContent = '';
+    const dot = el('span', { class: 'dot ' + (aiState === 'ready' ? 'ready' : aiState === 'checking' ? '' : 'off') });
+    const txt = aiState === 'ready' ? '실시간 AI 판정 사용 가능: 사전 분석표에 없는 단어도 판정합니다 (첫 사용 시 허용 여부를 묻습니다).'
+      : aiState === 'checking' ? '실시간 AI 판정 확인 중…'
+      : aiState === 'denied' ? '실시간 AI 판정이 허용되지 않아 사전 분석표로만 판정합니다. 표에 없는 단어는 무관으로 봅니다.'
+      : '이 환경에서는 사전 분석표(단어당 150여 개)로만 판정합니다. 표에 없는 단어는 무관으로 봅니다.';
+    p.append(dot, el('span', { text: txt }));
+  }
+
+  function render() {
+    const home = $('#home'), game = $('#game'), result = $('#result');
+    const playing = S && S.cur && !S.finished;
+    home.hidden = !!S;
+    game.hidden = !playing;
+    result.hidden = !(S && S.finished);
+    if (!S) { renderHome(); return; }
+    if (S.finished) { renderResult(); return; }
+    renderStats(); renderLatest(); renderHistory(); renderControls(); renderEnd();
+  }
+
+  function renderHome() {
+    const box = $('#modes'); box.textContent = '';
+    const rec = LS.get(K.rec, {});
+    const single = el('div', { class: 'card mode' },
+      el('div', { class: 'k', text: '스무고개' }),
+      el('h2', { text: '단어 하나, 스무 번' }),
+      el('p', { class: 'lead', text: '숨긴 단어 하나를 유사도 %만 보고 20회 안에 맞힙니다. 가볍게 한 판.' }),
+      el('div', { class: 'btn-row', style: 'margin-top:12px' }, el('button', { class: 'btn primary', type: 'button', onclick: startSingle, text: '무작위 단어로 시작' })),
+      el('p', { class: 'best', text: rec.single && rec.single.length ? '최근 기록: ' + rec.single.slice(0, 3).map(r => r.answer + ' ' + (r.result === 'win' ? r.score + '회' : '실패')).join(' · ') : '아직 기록이 없습니다.' })
+    );
+    box.append(single);
+    for (const set of DATA.sets) {
+      const top = ((rec.sets || {})[set.id] || [])[0];
+      box.append(el('div', { class: 'card mode' },
+        el('div', { class: 'k', text: '첼린지 모드 · ' + set.level }),
+        el('h2', { text: set.name }),
+        el('p', { class: 'lead', text: set.words.length + '단어를 이어서 풉니다. 총 시도 횟수가 적을수록 좋은 기록. ' + set.desc }),
+        el('div', { class: 'btn-row', style: 'margin-top:12px' }, el('button', { class: 'btn primary', type: 'button', onclick: () => startChallenge(set.id), text: set.name + ' 시작' })),
+        el('p', { class: 'best', text: top ? '현재 1위: ' + top.name + ' · 총 ' + top.total + '회 · ' + fmtTime(top.ms) : '아직 기록이 없습니다. 첫 기록을 세워 보세요.' })
+      ));
+    }
+    $('#practice-word').textContent = DATA.practice;
+  }
+
+  function renderStats() {
+    const c = S.cur; const box = $('#stats'); box.textContent = '';
+    const modeLabel = S.mode === 'challenge' ? (DATA.sets.find(s => s.id === S.setId) || {}).name : S.mode === 'practice' ? '연습 · 정답 ' + c.answer : '스무고개';
+    const stat = (k, v, small) => el('div', { class: 'stat' }, el('div', { class: 'k', text: k }), el('div', { class: 'v' }, document.createTextNode(v), small ? el('small', { text: small }) : null));
+    box.append(stat('모드', modeLabel));
+    if (S.mode === 'challenge') box.append(stat('문제', (S.idx + 1) + ' / ' + S.words.length));
+    box.append(stat('시도', String(c.count), '/ ' + MAX_GUESS + (c.penalty ? ' · 힌트 +' + c.penalty : '')));
+    const b = best(c);
+    box.append(stat('최고 유사도', c.guesses.length ? fmtPct(b) : '–'));
+    box.append(stat('시간', fmtTime(c.done ? c.endedAt - c.startedAt : Date.now() - c.startedAt), S.mode === 'challenge' ? '누적 ' + fmtTime(totalMs()) : null));
+  }
+
+  function renderLatest() {
+    const c = S.cur; const box = $('#latest'); box.textContent = '';
+    const last = c.guesses.filter(g => g.src !== 'hint').slice(-1)[0];
+    if (!last) { box.className = 'card latest empty'; box.textContent = c.done ? '' : '아직 판정한 단어가 없습니다. 넓은 범주의 단어(사람·물건·장소·자연 등)로 시작해 범위를 잡아 보세요.'; return; }
+    box.className = 'card latest';
+    const bk = bandKey(last.s);
+    box.append(
+      el('div', { class: 'pct' + (last.s >= 95 ? ' hot' : ''), text: fmtPct(last.s) }),
+      el('div', { style: 'min-width:0' },
+        el('p', { class: 'word', text: last.w }),
+        el('div', { class: 'sub' }, el('span', { class: 'pill ' + bk, text: bandOf(last.s).label }), el('span', { class: 'src', text: last.n + '번째 시도 · ' + SRC_LABEL[last.src] })),
+        el('div', { class: 'bar ' + bk, style: 'margin-top:10px' }, el('i', { style: 'width:' + Math.max(1, last.s) + '%' }))
+      )
+    );
+    $('#alert95').hidden = !(best(c) >= 95 && !c.done);
+  }
+
+  function renderHistory() {
+    const c = S.cur; const tb = $('#hist-body'); tb.textContent = '';
+    const rows = c.guesses.slice().sort((a, b) => b.s - a.s || a.n - b.n);
+    if (!rows.length) { tb.append(el('tr', { class: 'empty-row' }, el('td', { colspan: '5', text: '판정한 단어가 유사도 순으로 쌓입니다.' }))); return; }
+    for (const g of rows) {
+      const bk = bandKey(g.s);
+      tb.append(el('tr', {},
+        el('td', { class: 'num', text: g.src === 'hint' ? '힌트' : String(g.n) }),
+        el('td', { text: g.w }),
+        el('td', { class: 'barcell' }, el('div', { class: 'bw' }, el('div', { class: 'bar ' + bk, style: 'flex:1' }, el('i', { style: 'width:' + Math.max(1, g.s) + '%' })), el('b', { text: fmtPct(g.s) }))),
+        el('td', {}, el('span', { class: 'pill ' + bk, text: bandOf(g.s).label })),
+        el('td', {}, el('span', { class: 'src', text: SRC_LABEL[g.src] || '' }))
+      ));
+    }
+  }
+
+  function renderControls() {
+    const c = S.cur;
+    const form = $('#guess-form'); form.hidden = c.done;
+    $('#actions').hidden = c.done;
+    const hb = $('#btn-hint'); const note = $('#hint-note');
+    hb.disabled = !hintAvailable();
+    note.textContent = c.hintUsed ? '힌트 사용 (+' + HINT_PENALTY + '회)' : c.count < HINT_AFTER ? HINT_AFTER + '회 이후 사용 가능 · +' + HINT_PENALTY + '회' : best(c) >= 95 ? '95% 돌파 후에는 힌트가 닫힙니다' : '표에서 80~94% 단어 하나 공개 · +' + HINT_PENALTY + '회';
+    const hintbox = $('#hintbox');
+    const h = c.guesses.find(g => g.src === 'hint');
+    hintbox.hidden = !h;
+    if (h) { hintbox.textContent = ''; hintbox.append(document.createTextNode('AI 힌트: ' + h.w + ' (' + fmtPct(h.s) + ')'), el('small', { text: '방송에서는 10개 안에 95%를 못 넘기면 가장 가까운 단어를 공개합니다. 기록에 +' + HINT_PENALTY + '회가 더해졌습니다.' })); }
+    if (c.done) $('#confirm-row').hidden = true;
+  }
+
+  function renderEnd() {
+    const c = S.cur; const box = $('#endpanel'); box.hidden = !c.done; box.textContent = '';
+    if (!c.done) return;
+    const r = S.results[S.results.length - 1];
+    const title = c.result === 'win' ? '정답입니다' : c.result === 'giveup' ? '포기했습니다' : '20회를 모두 썼습니다';
+    box.append(el('h2', { text: title }));
+    box.append(el('div', {}, el('div', { class: 'k', text: '히든 워드' }), el('div', { class: 'big', text: c.answer })));
+    const scoreTxt = c.result === 'win' ? (c.count + c.penalty) + '회' + (c.penalty ? ' (' + c.count + '회 + 힌트 ' + c.penalty + ')' : '') : (S.mode === 'challenge' ? FAIL_SCORE + '회로 기록' : '미해결');
+    box.append(el('div', { class: 'row' },
+      el('div', { style: 'flex:1;min-width:140px' }, el('div', { class: 'k', text: '기록' }), el('div', { class: 'big', text: scoreTxt })),
+      el('div', { style: 'flex:1;min-width:140px' }, el('div', { class: 'k', text: '걸린 시간' }), el('div', { class: 'big', text: fmtTime(r.ms) }))
+    ));
+    const bestG = c.guesses.filter(g => g.src !== 'hint' && g.s < 100).sort((a, b) => b.s - a.s)[0];
+    if (bestG) box.append(el('p', { text: '정답 외 최고 유사도: ' + bestG.w + ' ' + fmtPct(bestG.s) }));
+    const row = el('div', { class: 'row' });
+    if (S.mode === 'challenge') {
+      row.append(el('button', { class: 'btn', type: 'button', onclick: nextWord, text: S.idx + 1 < S.words.length ? '다음 문제 (' + (S.idx + 2) + '/' + S.words.length + ')' : '결과 보기' }));
+    } else {
+      row.append(el('button', { class: 'btn', type: 'button', onclick: S.mode === 'practice' ? startPractice : startSingle, text: S.mode === 'practice' ? '다시 연습' : '다른 단어로 한 판 더' }));
+      row.append(el('button', { class: 'btn ghost', type: 'button', onclick: quit, text: '홈으로' }));
+    }
+    box.append(row);
+  }
+
+  function resultText() {
+    const set = DATA.sets.find(s => s.id === S.setId) || { name: '' };
+    const name = (LS.get(K.name, '') || '익명');
+    return ['블랙 AI 워드첼린지 · ' + set.name, name + ' · 총 ' + totalScore(S.results) + '회 · ' + fmtTime(totalMs()),
+      S.results.map(r => r.answer + ' ' + (r.result === 'win' ? wordScore(r) + '회' : '실패')).join(' · ')].join('\n');
+  }
+  function renderResult() {
+    const box = $('#result'); box.textContent = '';
+    const set = DATA.sets.find(s => s.id === S.setId) || { name: '첼린지' };
+    const total = totalScore(S.results), ms = totalMs();
+    const wins = S.results.filter(r => r.result === 'win').length;
+    const panel = el('div', { class: 'calc' },
+      el('h2', { text: set.name + ' 완주' }),
+      el('div', { class: 'row' },
+        el('div', { style: 'flex:1;min-width:140px' }, el('div', { class: 'k', text: '총 시도' }), el('div', { class: 'big' }, document.createTextNode(String(total)), el('small', { text: '회 · 낮을수록 좋음' }))),
+        el('div', { style: 'flex:1;min-width:140px' }, el('div', { class: 'k', text: '총 시간' }), el('div', { class: 'big', text: fmtTime(ms) })),
+        el('div', { style: 'flex:1;min-width:140px' }, el('div', { class: 'k', text: '정답' }), el('div', { class: 'big', text: wins + ' / ' + S.results.length }))
+      ),
+      el('div', { class: 'hr' })
+    );
+    const tbl = el('table', {}, el('thead', {}, el('tr', {}, el('th', { text: '순서' }), el('th', { text: '히든 워드' }), el('th', { text: '결과' }), el('th', { text: '시도' }), el('th', { text: '시간' }))));
+    const tb = el('tbody');
+    S.results.forEach((r, i) => tb.append(el('tr', {},
+      el('td', { class: 'num', text: String(i + 1) }), el('td', { text: r.answer }),
+      el('td', {}, el('span', { class: 'pill ' + (r.result === 'win' ? 'ok' : 'no'), text: r.result === 'win' ? '정답' : r.result === 'giveup' ? '포기' : '실패' })),
+      el('td', { class: 'num', text: r.result === 'win' ? r.count + (r.penalty ? ' + ' + r.penalty : '') : String(FAIL_SCORE) }),
+      el('td', { class: 'num', text: fmtTime(r.ms) }))));
+    tbl.append(tb);
+    box.append(panel, el('div', { class: 'tw' }, tbl));
+
+    // 기록 저장
+    const saveCard = el('div', { class: 'card' }, el('h3', { text: S.saved ? '기록이 저장됐습니다' : '기록 남기기' }));
+    if (!S.saved) {
+      const nameIn = el('input', { id: 'rec-name', type: 'text', maxlength: '12', placeholder: '이름 또는 별명', value: LS.get(K.name, ''), style: 'padding:10px 12px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);flex:1;min-width:0' });
+      const saveBtn = el('button', { class: 'btn primary', type: 'button', text: '이 세트 순위표에 저장', onclick: () => {
+        const name = (nameIn.value || '').trim().slice(0, 12) || '익명';
+        LS.set(K.name, name);
+        const rec = LS.get(K.rec, {}); rec.sets = rec.sets || {}; const list = rec.sets[S.setId] || [];
+        list.push({ name, total, ms, detail: S.results.map(r => ({ a: r.answer, sc: wordScore(r), r: r.result })), date: new Date().toISOString() });
+        list.sort((a, b) => a.total - b.total || a.ms - b.ms);
+        rec.sets[S.setId] = list.slice(0, 20); LS.set(K.rec, rec);
+        S.saved = true; save(); render();
+      } });
+      saveCard.append(el('p', { class: 'lead', text: '이 기기의 순위표에 이름과 함께 남깁니다. 같은 화면에서 여러 명이 번갈아 도전하면 바로 순위를 겨룰 수 있습니다.' }),
+        el('div', { class: 'btn-row', style: 'margin-top:10px' }, nameIn, saveBtn));
+    }
+    const copyBtn = el('button', { class: 'btn', type: 'button', text: '결과 텍스트 복사' });
+    const copyMsg = el('span', { class: 'src' });
+    copyBtn.addEventListener('click', async () => {
+      const t = resultText();
+      try { await navigator.clipboard.writeText(t); copyMsg.textContent = '복사했습니다. 단체 대화방에 붙여 넣어 기록을 겨뤄 보세요.'; }
+      catch (e) { const ta = el('textarea', { readonly: true, style: 'width:100%;margin-top:8px;font:inherit;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)' }); ta.value = t; saveCard.append(ta); ta.focus(); ta.select(); copyMsg.textContent = '아래 글을 직접 복사하세요.'; }
+    });
+    saveCard.append(el('div', { class: 'btn-row', style: 'margin-top:10px' }, copyBtn, copyMsg,
+      el('span', { style: 'flex:1' }),
+      el('button', { class: 'btn', type: 'button', text: '같은 세트 다시', onclick: () => startChallenge(S.setId) }),
+      el('button', { class: 'btn', type: 'button', text: '홈으로', onclick: quit })));
+    box.append(saveCard);
+    box.append(leaderboard(S.setId));
+  }
+
+  function leaderboard(setId) {
+    const set = DATA.sets.find(s => s.id === setId) || { name: '' };
+    const list = ((LS.get(K.rec, {}).sets || {})[setId] || []);
+    const card = el('div', { class: 'card' }, el('h3', { text: set.name + ' 순위표 (이 기기)' }));
+    if (!list.length) { card.append(el('p', { class: 'lead', text: '아직 저장된 기록이 없습니다.' })); return card; }
+    const tbl = el('table', {}, el('thead', {}, el('tr', {}, el('th', { text: '순위' }), el('th', { text: '이름' }), el('th', { text: '총 시도' }), el('th', { text: '시간' }), el('th', { text: '단어별' }), el('th', { text: '날짜' }))));
+    const tb = el('tbody');
+    list.forEach((r, i) => tb.append(el('tr', {},
+      el('td', { class: 'num', text: String(i + 1) }), el('td', { text: r.name }),
+      el('td', { class: 'num', text: r.total + '회' }), el('td', { class: 'num', text: fmtTime(r.ms) }),
+      el('td', { text: r.detail.map(d => d.a + ' ' + (d.r === 'win' ? d.sc : '실패')).join(' · ') }),
+      el('td', { class: 'num', text: r.date.slice(0, 10) }))));
+    tbl.append(tb);
+    card.append(el('div', { class: 'tw', style: 'margin-top:10px' }, tbl));
+    return card;
+  }
+
+  function renderRecords() {
+    const v = $('#view-records'); v.textContent = '';
+    for (const set of DATA.sets) v.append(leaderboard(set.id));
+    const rec = LS.get(K.rec, {}); const single = rec.single || [];
+    const card = el('div', { class: 'card' }, el('h3', { text: '스무고개 최근 기록 (이 기기)' }));
+    if (!single.length) card.append(el('p', { class: 'lead', text: '아직 기록이 없습니다.' }));
+    else {
+      const tbl = el('table', {}, el('thead', {}, el('tr', {}, el('th', { text: '히든 워드' }), el('th', { text: '결과' }), el('th', { text: '시도' }), el('th', { text: '시간' }), el('th', { text: '날짜' }))));
+      const tb = el('tbody');
+      single.slice(0, 15).forEach(r => tb.append(el('tr', {}, el('td', { text: r.answer }),
+        el('td', {}, el('span', { class: 'pill ' + (r.result === 'win' ? 'ok' : 'no'), text: r.result === 'win' ? '정답' : '실패' })),
+        el('td', { class: 'num', text: r.result === 'win' ? r.score + '회' : '–' }), el('td', { class: 'num', text: fmtTime(r.ms) }), el('td', { class: 'num', text: r.date.slice(0, 10) }))));
+      tbl.append(tb); card.append(el('div', { class: 'tw', style: 'margin-top:10px' }, tbl));
+    }
+    v.append(card);
+    const clearRow = el('div', { class: 'btn-row' });
+    const clearBtn = el('button', { class: 'btn warn', type: 'button', text: '이 기기의 기록 모두 지우기' });
+    clearBtn.addEventListener('click', () => {
+      clearRow.textContent = '';
+      clearRow.append(el('span', { class: 'src', text: '순위표와 최근 기록이 모두 지워지며 되돌릴 수 없습니다.' }),
+        el('button', { class: 'btn warn', type: 'button', text: '지우기', onclick: () => { LS.del(K.rec); renderRecords(); } }),
+        el('button', { class: 'btn', type: 'button', text: '취소', onclick: renderRecords }));
+    });
+    clearRow.append(clearBtn); v.append(clearRow);
+  }
+
+  function renderRules() {
+    const v = $('#view-rules'); v.textContent = '';
+    const cr = DATA.criteria;
+    // 01 기준
+    const s1 = el('div', { class: 'card sec' }, el('h2', {}, el('span', { class: 'no', text: '01' }), document.createTextNode('유사도는 무엇을 재는가')));
+    s1.append(el('p', { class: 'lead', text: '방송의 히든 워드는 AI가 두 단어의 거리를 세 요소로 종합해 %로 보여 줍니다. 이 게임도 같은 기준으로 단어표를 만들었습니다.' }));
+    const ol = el('ol', { class: 'steps', style: 'margin-top:12px' });
+    cr.factors.forEach((f, i) => ol.append(el('li', {}, el('span', { class: 'n', text: String(i + 1) }), el('span', { text: f }))));
+    s1.append(ol);
+    const tbl = el('table', {}, el('thead', {}, el('tr', {}, el('th', { text: '구간' }), el('th', { text: '판정' }), el('th', { text: '뜻' }))));
+    const tb = el('tbody');
+    cr.bands.forEach((b, i) => {
+      const hi = i === 0 ? '100' : (cr.bands[i - 1].min - 0.5).toFixed(1);
+      tb.append(el('tr', {}, el('td', { class: 'num', text: i === 0 ? '100' : b.min + ' ~ ' + hi }), el('td', {}, el('span', { class: 'pill ' + bandKey(b.min), text: b.label })), el('td', { text: b.desc })));
+    });
+    tbl.append(tb); s1.append(el('div', { class: 'tw', style: 'margin-top:14px' }, tbl));
+    s1.append(el('p', { class: 'lead', style: 'margin-top:12px', text: '요령: 함께 쓰이는 말(태권도–도장)보다 뜻이 겹치는 말(태권도–유도)이 높게 나옵니다. 상위어·반의어·다의어도 구조가 가까워 점수가 잘 나옵니다.' }));
+    v.append(s1);
+    // 02 보정 사례
+    const cal = cr.calibration;
+    const s2 = el('div', { class: 'card sec' }, el('h2', {}, el('span', { class: 'no', text: '02' }), document.createTextNode('방송 수치로 보정했습니다')));
+    s2.append(el('p', { class: 'lead', text: cal.note + '. 이 여덟 쌍을 기준점으로 삼아 모든 단어표를 맞췄습니다.' }));
+    const t2 = el('table', {}, el('thead', {}, el('tr', {}, el('th', { text: '정답' }), el('th', { text: '힌트 단어' }), el('th', { text: '유사도' }), el('th', { text: '판정' }))));
+    const tb2 = el('tbody');
+    cal.pairs.slice().sort((a, b) => b[1] - a[1]).forEach(([w, s]) => tb2.append(el('tr', {}, el('td', { text: cal.answer }), el('td', { text: w }),
+      el('td', { class: 'barcell' }, el('div', { class: 'bw' }, el('div', { class: 'bar ' + bandKey(s), style: 'flex:1' }, el('i', { style: 'width:' + Math.max(1, s) + '%' })), el('b', { text: fmtPct(s) }))),
+      el('td', {}, el('span', { class: 'pill ' + bandKey(s), text: bandOf(s).label })))));
+    t2.append(tb2); s2.append(el('div', { class: 'tw', style: 'margin-top:12px' }, t2));
+    v.append(s2);
+    // 03 규칙
+    const s3 = el('div', { class: 'card sec' }, el('h2', {}, el('span', { class: 'no', text: '03' }), document.createTextNode('게임 규칙')));
+    const ul = el('ul', { class: 'pts' });
+    ['히든 워드는 고유명사가 아닌 일반 명사입니다. 추측도 한글 명사만 받습니다(띄어쓰기·숫자 없이 1~8글자).',
+      '단어 하나에 최대 ' + MAX_GUESS + '회. 같은 단어는 다시 셀 수 없습니다. 유사도 100%가 나오면 정답입니다.',
+      '95% 이상이 나오면 알림이 뜹니다. 방송에서는 이 순간 힌트 제시가 종료됩니다.',
+      HINT_AFTER + '회가 지나도 95%를 넘지 못하면 AI 힌트를 한 번 열 수 있습니다. 단어표에서 80~94% 단어 하나를 공개하고 기록에 +' + HINT_PENALTY + '회를 더합니다.',
+      '첼린지 모드는 세트의 3단어를 이어서 풉니다. 기록은 세 단어 시도 횟수의 합(힌트 가산 포함)이며 낮을수록 좋습니다. 20회 안에 못 맞힌 단어나 포기한 단어는 ' + FAIL_SCORE + '회로 계산합니다. 합이 같으면 시간이 짧은 쪽이 위입니다.',
+      '순위표는 이 기기(브라우저)에만 저장됩니다. 여러 명이 한 화면에서 번갈아 도전하거나, 결과 텍스트를 복사해 대화방에서 겨루세요.'
+    ].forEach(t => ul.append(el('li', { text: t })));
+    s3.append(ul); v.append(s3);
+    // 04 판정 방식
+    const s4 = el('div', { class: 'card sec' }, el('h2', {}, el('span', { class: 'no', text: '04' }), document.createTextNode('판정은 어떻게 이루어지나')));
+    const ul4 = el('ul', { class: 'pts' });
+    ['사전 분석표: 히든 워드마다 150여 개 단어를 미리 분석해 0.5% 단위로 매긴 표입니다. 같은 단어는 누가 넣어도 같은 값이 나와 기록 비교가 공정합니다.',
+      '실시간 AI: 표에 없는 단어가 들어오면, 이 환경에서 허용되는 경우 같은 기준과 기준점을 담아 AI에게 바로 묻습니다. 한 번 판정한 값은 이 기기에 저장돼 다음에도 같은 값이 나옵니다.',
+      '범위 밖: 실시간 AI를 쓸 수 없으면 표에 없는 단어는 무관(10% 미만)으로 판정하고 근거란에 "범위 밖"으로 표시합니다. 표는 관련 단어를 넓게 담았으므로, 범위 밖이면 대개 정말 먼 단어입니다.'
+    ].forEach(t => ul4.append(el('li', { text: t })));
+    s4.append(ul4);
+    s4.append(el('div', { class: 'btn-row', style: 'margin-top:14px' }, el('button', { class: 'btn', type: 'button', text: '연습 문제(' + DATA.practice + ')로 체험', onclick: () => { startPractice(); } })));
+    v.append(s4);
+  }
+
+  // ───────── 이벤트
+  for (const t of document.querySelectorAll('.tab')) t.addEventListener('click', () => showView(t.dataset.view));
+  $('#guess-form').addEventListener('submit', e => { e.preventDefault(); submit(); });
+  $('#btn-practice').addEventListener('click', startPractice);
+  $('#btn-hint').addEventListener('click', useHint);
+  function confirmRow(text, okLabel, onOk) {
+    const row = $('#confirm-row'); row.textContent = ''; row.hidden = false;
+    row.append(el('span', { class: 'src', text }),
+      el('button', { class: 'btn warn', type: 'button', text: okLabel, onclick: () => { row.hidden = true; onOk(); } }),
+      el('button', { class: 'btn', type: 'button', text: '취소', onclick: () => { row.hidden = true; } }));
+  }
+  $('#btn-giveup').addEventListener('click', () => {
+    if (!S || !S.cur || S.cur.done) return;
+    confirmRow('정답이 공개되고 이 단어는 ' + (S.mode === 'challenge' ? FAIL_SCORE + '회로 기록됩니다.' : '미해결로 남습니다.'), '포기하기', () => { finishWord('giveup'); save(); render(); });
+  });
+  $('#btn-quit').addEventListener('click', () => {
+    if (!S) return;
+    confirmRow('진행 중인 판이 사라지고 기록에 남지 않습니다.', '그만두기', quit);
+  });
+
+  // 타이머
+  setInterval(() => { if (S && S.cur && !S.cur.done && !S.finished && !$('#view-play').hidden) renderStats(); }, 1000);
+
+  // ───────── 부팅 (열려 있는 화면 갱신 시 상태 유지)
+  function boot(hot) {
+    const restored = (hot && hot.S) || LS.get(K.state, null);
+    if (restored && restored.words && restored.words.every(w => DATA.words[w]) && (restored.finished || restored.cur)) S = restored; else S = null;
+    renderRules(); renderAiStatus(); render();
+  }
+  try {
+    const hot = window.claude && window.claude.hot;
+    if (hot && typeof hot.snapshot === 'function') hot.snapshot(() => ({ S }));
+    if (hot && typeof hot.ready === 'function') hot.ready(boot); else boot((hot && hot.data) || {});
+  } catch (e) { boot({}); }
+})();
+</script>
+</body>
+</html>
