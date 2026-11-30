@@ -81,3 +81,23 @@ function mathclanLogoSave_(data) {
 function mathclanLogoJson_(data) {
   return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON);
 }
+
+/** Run once to rename uploaded logos from '학원명_성명_요청ID.ext' to '성명_학원명.ext'.
+ * Already-renamed files (fewer than 3 underscore parts) are skipped, so it is safe to re-run. */
+function renameLogosToNameAcademy() {
+  var folderId = PropertiesService.getScriptProperties().getProperty('MATHCLAN_LOGO_FOLDER_ID');
+  var files = DriveApp.getFolderById(folderId).getFiles();
+  while (files.hasNext()) {
+    var file = files.next();
+    var fullName = file.getName();
+    var dot = fullName.lastIndexOf('.');
+    if (dot < 1) continue;
+    var ext = fullName.slice(dot);
+    var parts = fullName.slice(0, dot).split('_');
+    if (parts.length < 3) continue;
+    var teacher = parts[parts.length - 2];
+    var academy = parts.slice(0, parts.length - 2).join('_');
+    file.setName(teacher + '_' + academy + ext);
+  }
+  console.log('이름 변경 완료');
+}
