@@ -180,6 +180,12 @@ td.barcell{min-width:160px}
 .barcell .bw{display:flex;align-items:center;gap:10px}
 .barcell .bw b{min-width:5ch;text-align:right;font-variant-numeric:tabular-nums}
 .empty-row td{color:var(--ink-2);text-align:center;padding:18px}
+tr.me td{background:var(--gold-soft)}
+tr.me td:first-child,tr.me td:nth-child(2){font-weight:700}
+.pill.tag{margin-left:8px;font-size:12px;padding:1px 8px}
+.note-sm{font-size:13px;color:var(--ink-2);margin:8px 0 0}
+.reveal-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.reveal-bar .lead{flex:1;min-width:200px}
 
 /* 기준·규칙 */
 .sec h2{margin:0 0 10px;font-family:var(--font-display);font-weight:800;font-size:clamp(20px,3vw,24px);color:var(--head);display:flex;gap:10px;align-items:baseline}
@@ -314,6 +320,11 @@ td.barcell{min-width:160px}
   const bandKey = s => s >= 100 ? 'exact' : s >= 95 ? 'b95' : s >= 80 ? 'b80' : s >= 60 ? 'b60' : s >= 40 ? 'b40' : s >= 20 ? 'b20' : 'b0';
   const fmtPct = s => (Math.round(s * 2) / 2).toFixed(1) + '%';
   const fmtTime = ms => { const t = Math.max(0, Math.floor(ms / 1000)); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
+  const pad2 = n => String(n).padStart(2, '0');
+  const fmtDate = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }; // 기기 현지 날짜
+  const rankOf = list => { const out = []; let rank = 0; list.forEach((r, i) => { const p = list[i - 1]; if (!p || p.total !== r.total || p.ms !== r.ms) rank = i + 1; out.push(rank); }); return out; }; // 공동 순위(1,2,2,4)
+  const maskDetail = (detail, reveal) => detail.map((d, i) => (reveal ? d.a : (i + 1) + '번') + ' ' + (d.r === 'win' ? d.sc + '회' : '실패')).join(' · ');
+  let revealWords = false; // 기록 탭 단어 보이기. 저장하지 않으므로 열 때마다 가린 상태로 시작
   const norm = w => (w || '').normalize('NFC').replace(/[\s·.,!?'"()\[\]~_\/-]/g, '');
   const HANGUL = /^[가-힣]{1,8}$/;
   const SRC_LABEL = { exact: '정답', table: '사전 분석표', ai: '실시간 AI', out: '범위 밖', hint: '힌트' };
@@ -490,6 +501,7 @@ td.barcell{min-width:160px}
       $('#view-' + name).hidden = name !== v;
       $('#tab-' + name).classList.toggle('on', name === v);
     }
+    if (v !== 'records') revealWords = false; // 기록 탭을 떠나면 단어를 다시 가린다
     if (v === 'records') renderRecords();
   }
   function setMsg(t, err) { const m = $('#msg'); m.textContent = t || ''; m.classList.toggle('err', !!err); }
@@ -524,7 +536,7 @@ td.barcell{min-width:160px}
       el('p', { class: 'lead', text: '숨긴 단어 하나를 유사도 %만 보고 20회 안에 맞힙니다. 가볍게 한 판.' }),
       el('p', { class: 'best', text: '힌트: ' + schedText(DATA.hints.default) }),
       el('div', { class: 'btn-row', style: 'margin-top:12px' }, el('button', { class: 'btn primary', type: 'button', onclick: startSingle, text: '무작위 단어로 시작' })),
-      el('p', { class: 'best', text: rec.single && rec.single.length ? '최근 기록: ' + rec.single.slice(0, 3).map(r => r.answer + ' ' + (r.result === 'win' ? r.score + '회' : '실패')).join(' · ') : '아직 기록이 없습니다.' })
+      el('p', { class: 'best', text: rec.single && rec.single.length ? '최근 기록: ' + rec.single.slice(0, 3).map(r => r.result === 'win' ? r.score + '회 정답' : '실패').join(' · ') : '아직 기록이 없습니다.' })
     );
     box.append(single);
     for (const set of DATA.sets) {
@@ -659,17 +671,31 @@ td.barcell{min-width:160px}
     box.append(panel, el('div', { class: 'tw' }, tbl));
 
     // 기록 저장
-    const saveCard = el('div', { class: 'card' }, el('h3', { text: S.saved ? '기록이 저장됐습니다' : '기록 남기기' }));
+    const saveCard = el('div', { class: 'card' }, el('h3', { text: '기록 남기기' }));
+    if (S.saved) {
+      const list = ((LS.get(K.rec, {}).sets || {})[S.setId] || []);
+      const idx = S.savedId ? list.findIndex(r => r.id === S.savedId) : -1;
+      const h3 = saveCard.querySelector('h3');
+      if (idx >= 0) {
+        const ranks = rankOf(list); const tied = ranks.filter(x => x === ranks[idx]).length > 1;
+        h3.textContent = set.name + ' ' + (tied ? '공동 ' : '') + ranks[idx] + '위';
+        saveCard.append(el('p', { class: 'lead', text: '기록을 저장했습니다. 이 기기 순위표 ' + list.length + '건 중 ' + (tied ? '공동 ' : '') + ranks[idx] + '위입니다. 아래 표에서 강조된 줄이 방금 기록입니다.' }));
+      } else {
+        h3.textContent = S.savedId ? '순위표 20위 밖' : '기록이 저장됐습니다';
+        if (S.savedId) saveCard.append(el('p', { class: 'lead', text: '기록을 저장했지만 이 기기 순위표 상위 20건에는 들지 못했습니다.' }));
+      }
+    }
     if (!S.saved) {
       const nameIn = el('input', { id: 'rec-name', type: 'text', maxlength: '12', placeholder: '이름 또는 별명', value: LS.get(K.name, ''), style: 'padding:10px 12px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);flex:1;min-width:0' });
       const saveBtn = el('button', { class: 'btn primary', type: 'button', text: '이 세트 순위표에 저장', onclick: () => {
         const name = (nameIn.value || '').trim().slice(0, 12) || '익명';
         LS.set(K.name, name);
         const rec = LS.get(K.rec, {}); rec.sets = rec.sets || {}; const list = rec.sets[S.setId] || [];
-        list.push({ name, total, ms, detail: S.results.map(r => ({ a: r.answer, sc: wordScore(r), r: r.result })), date: new Date().toISOString() });
+        const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        list.push({ id, name, total, ms, detail: S.results.map(r => ({ a: r.answer, sc: wordScore(r), r: r.result })), date: new Date().toISOString() });
         list.sort((a, b) => a.total - b.total || a.ms - b.ms);
         rec.sets[S.setId] = list.slice(0, 20); LS.set(K.rec, rec);
-        S.saved = true; save(); render();
+        S.saved = true; S.savedId = id; save(); render();
       } });
       saveCard.append(el('p', { class: 'lead', text: '이 기기의 순위표에 이름과 함께 남깁니다. 같은 화면에서 여러 명이 번갈아 도전하면 바로 순위를 겨룰 수 있습니다.' }),
         el('div', { class: 'btn-row', style: 'margin-top:10px' }, nameIn, saveBtn));
@@ -686,38 +712,49 @@ td.barcell{min-width:160px}
       el('button', { class: 'btn', type: 'button', text: '같은 세트 다시', onclick: () => startChallenge(S.setId) }),
       el('button', { class: 'btn', type: 'button', text: '홈으로', onclick: quit })));
     box.append(saveCard);
-    box.append(leaderboard(S.setId));
+    box.append(leaderboard(S.setId, { reveal: true, highlightId: S.savedId })); // 완주한 사람에게는 단어를 보여 준다
   }
 
-  function leaderboard(setId) {
+  function leaderboard(setId, opts = {}) {
     const set = DATA.sets.find(s => s.id === setId) || { name: '' };
     const list = ((LS.get(K.rec, {}).sets || {})[setId] || []);
     const card = el('div', { class: 'card' }, el('h3', { text: set.name + ' 순위표 (이 기기)' }));
     if (!list.length) { card.append(el('p', { class: 'lead', text: '아직 저장된 기록이 없습니다.' })); return card; }
+    const ranks = rankOf(list);
     const tbl = el('table', {}, el('thead', {}, el('tr', {}, el('th', { text: '순위' }), el('th', { text: '이름' }), el('th', { text: '총 시도' }), el('th', { text: '시간' }), el('th', { text: '단어별' }), el('th', { text: '날짜' }))));
     const tb = el('tbody');
-    list.forEach((r, i) => tb.append(el('tr', {},
-      el('td', { class: 'num', text: String(i + 1) }), el('td', { text: r.name }),
-      el('td', { class: 'num', text: r.total + '회' }), el('td', { class: 'num', text: fmtTime(r.ms) }),
-      el('td', { text: r.detail.map(d => d.a + ' ' + (d.r === 'win' ? d.sc : '실패')).join(' · ') }),
-      el('td', { class: 'num', text: r.date.slice(0, 10) }))));
+    list.forEach((r, i) => {
+      const tied = ranks.filter(x => x === ranks[i]).length > 1;
+      const me = !!(opts.highlightId && r.id === opts.highlightId);
+      tb.append(el('tr', { class: me ? 'me' : null },
+        el('td', { class: 'num', text: (tied ? '공동 ' : '') + ranks[i] }),
+        el('td', {}, document.createTextNode(r.name), me ? el('span', { class: 'pill ok tag', text: '방금' }) : null),
+        el('td', { class: 'num', text: r.total + '회' }), el('td', { class: 'num', text: fmtTime(r.ms) }),
+        el('td', { text: maskDetail(r.detail, !!opts.reveal) }),
+        el('td', { class: 'num', text: fmtDate(r.date) })));
+    });
     tbl.append(tb);
     card.append(el('div', { class: 'tw', style: 'margin-top:10px' }, tbl));
+    card.append(el('p', { class: 'note-sm', text: '총 시도가 적을수록 위, 같으면 시간이 짧은 순. 둘 다 같으면 공동 순위. 상위 20건 보관.' }));
     return card;
   }
 
   function renderRecords() {
     const v = $('#view-records'); v.textContent = '';
-    for (const set of DATA.sets) v.append(leaderboard(set.id));
+    const bar = el('div', { class: 'card reveal-bar' },
+      el('p', { class: 'lead', text: revealWords ? '히든 워드가 보이는 상태입니다. 아직 안 푼 사람이 보면 정답이 드러납니다.' : '히든 워드는 가려져 있습니다. 아직 안 푼 사람도 이 탭을 볼 수 있기 때문입니다.' }),
+      el('button', { class: 'btn' + (revealWords ? ' warn' : ''), type: 'button', text: revealWords ? '단어 가리기' : '단어 보이기', onclick: () => { revealWords = !revealWords; renderRecords(); } }));
+    v.append(bar);
+    for (const set of DATA.sets) v.append(leaderboard(set.id, { reveal: revealWords }));
     const rec = LS.get(K.rec, {}); const single = rec.single || [];
     const card = el('div', { class: 'card' }, el('h3', { text: '스무고개 최근 기록 (이 기기)' }));
     if (!single.length) card.append(el('p', { class: 'lead', text: '아직 기록이 없습니다.' }));
     else {
       const tbl = el('table', {}, el('thead', {}, el('tr', {}, el('th', { text: '히든 워드' }), el('th', { text: '결과' }), el('th', { text: '시도' }), el('th', { text: '시간' }), el('th', { text: '날짜' }))));
       const tb = el('tbody');
-      single.slice(0, 15).forEach(r => tb.append(el('tr', {}, el('td', { text: r.answer }),
+      single.slice(0, 15).forEach(r => tb.append(el('tr', {}, revealWords ? el('td', { text: r.answer }) : el('td', {}, el('span', { class: 'src', text: '비공개' })),
         el('td', {}, el('span', { class: 'pill ' + (r.result === 'win' ? 'ok' : 'no'), text: r.result === 'win' ? '정답' : '실패' })),
-        el('td', { class: 'num', text: r.result === 'win' ? r.score + '회' : '–' }), el('td', { class: 'num', text: fmtTime(r.ms) }), el('td', { class: 'num', text: r.date.slice(0, 10) }))));
+        el('td', { class: 'num', text: r.result === 'win' ? r.score + '회' : '–' }), el('td', { class: 'num', text: fmtTime(r.ms) }), el('td', { class: 'num', text: fmtDate(r.date) }))));
       tbl.append(tb); card.append(el('div', { class: 'tw', style: 'margin-top:10px' }, tbl));
     }
     v.append(card);
@@ -769,7 +806,7 @@ td.barcell{min-width:160px}
       '95% 이상이 나오면 알림이 뜹니다. 방송에서는 이 순간 힌트 제시가 종료됩니다.',
       '힌트는 시도 횟수에 따라 자동으로 열립니다. 스무고개·연습은 ' + schedText(DATA.hints.default) + ', ' + DATA.sets.map(s => s.name + '는 ' + schedText(s.hints || DATA.hints.default)).join(', ') + '. 힌트 단어는 사전 분석표에서 그 유사도대의 단어를 고르며, 기록에 가산은 없습니다.',
       '첼린지 모드는 세트의 3단어를 이어서 풉니다. 기록은 세 단어 시도 횟수의 합이며 낮을수록 좋습니다. 20회 안에 못 맞힌 단어나 포기한 단어는 ' + FAIL_SCORE + '회로 계산합니다. 합이 같으면 시간이 짧은 쪽이 위입니다.',
-      '순위표는 이 기기(브라우저)에만 저장됩니다. 여러 명이 한 화면에서 번갈아 도전하거나, 결과 텍스트를 복사해 대화방에서 겨루세요.'
+      '순위표는 이 기기(브라우저)에만 저장됩니다. 여러 명이 한 화면에서 번갈아 도전하거나, 결과 텍스트를 복사해 대화방에서 겨루세요. 기록 탭의 순위표는 아직 안 푼 사람을 위해 히든 워드를 가려서 보여 줍니다.'
     ].forEach(t => ul.append(el('li', { text: t })));
     s3.append(ul); v.append(s3);
     // 04 판정 방식
