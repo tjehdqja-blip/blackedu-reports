@@ -8,6 +8,7 @@
 
 | 시험 | 주소 |
 |---|---|
+| 영파여고 1학년 2026학년도 2학기 기말고사 공통수학2 (12/16 시행) | https://tjehdqja-blip.github.io/blackedu-reports/youngpa-h1-2026-2-final-math2/ |
 | 둔촌고 1학년 2026학년도 2학기 기말고사 공통수학2 (12/3 시행) | https://tjehdqja-blip.github.io/blackedu-reports/dunchon-h1-2026-2-final-math2/ |
 | 한산중 2학년 2026학년도 2학기 기말고사 수학 (11/30 시행) | https://tjehdqja-blip.github.io/blackedu-reports/hansan-m2-2026-2-final-math/ |
 | 한산중 1학년 2026학년도 2학기 기말고사 수학 | https://tjehdqja-blip.github.io/blackedu-reports/hansan-m1-2026-2-final-math/ |
